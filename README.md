@@ -1,7 +1,7 @@
 <h1 align="center">Heavy Weapon (2006) Xbox 360 Recompilation</h1>
 
 <p align="center">
-<img src="https://github.com/BlashtedPC/Tom-Clancys-Ghost-Recon-Advanced-Warfighter-2006-Xbox-360-Recompilation/blob/main/Tom%20Clancy's%20Ghost%20Recon%20Advanced%20Warfighter%20Title%20Image.jpg" alt="Heavy Weapon Title Image" width="200">
+<img src="https://github.com/BlashtedPC/Heavy-Weapon-Xbox-360-Recompilation/blob/main/Heavy%20Weapon%20Title%20Image.jpg" alt="Heavy Weapon Title Image" width="200">
 </p>
 
 <h1 align="center">Twenty years later, Heavy Weapon is back.</h1>
