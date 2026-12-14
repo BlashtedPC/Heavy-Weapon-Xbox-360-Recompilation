@@ -92,4 +92,4 @@ This project does not connect to Xbox Live. Certain online features rely on serv
 <p align="center">- https://github.com/BlashtedPC/Full-Auto-Xbox-360-Recompilation</p>
 <p align="center">- https://github.com/BlashtedPC/The-Outfit-Xbox-360-Recompilation</p>
 <p align="center">- https://github.com/BlashtedPC/Call-of-Duty-3-Xbox-360-Recompilation</p>
-
+<p align="center">- https://github.com/BlashtedPC/Tom-Clancys-Ghost-Recon-Advanced-Warfighter-Xbox-360-Recompilation</p>
