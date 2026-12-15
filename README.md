@@ -13,7 +13,7 @@
 <h2 align="center">RexLiveless, Multiplayer, Leaderboards, and Achievements</h2>
 
 - The **RexLiveless Guide** brings back customizable profiles and gamerpics, friends lists, messaging, notifications, game invites, auto sign-in, and customizable Guide themes. 
-- Roll out in the Atomic Tank and blast through 19 single-player missions, see how long you can last in solo Survival, or take on endless waves with up to 4 players in local or online multiplayer across War Party and Arms Race.
+- Roll out in the Atomic Tank and blast through 19 single-player missions, see how long you can last in solo Survival, or take on endless waves with up to 4 players in local or online multiplayer across War Party and Arms Race (a feature the original PC release never had).
 - Compare scores with friends and see where you rank on the worldwide leaderboards through RexLiveless and RecompLauncher integration. 
 - Unlock the original Heavy Weapon achievements through RexLiveless and RecompLauncher. 
 
