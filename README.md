@@ -10,7 +10,7 @@
   Originally developed by PopCap Studios, the Xbox 360 version of the side-scrolling tank shooter Heavy Weapon (2006) returns as a native Windows experience with online features the original PC port never had. Blast your way through intense battlefields and use nukes to save the day when enemies overwhelm. 
 </p>
 
-<p align="center"><strong>This is a beta release for Windows only. Linux and Android will arrive in the future. You may encounter bugs, crashes, and performance issues, including frame rate drops during sessions. Some listed features may be absent or not fully functional depending on the beta build.</strong></p>
+<p align="center"><strong>DISCLAIMER: This is a beta release for Windows only. Linux and Android will arrive in the future. You may encounter bugs, crashes, and performance issues, including frame rate drops during sessions. Some listed features may be absent or not fully functional depending on the beta build.</strong></p>
 
 ---
 
