@@ -7,7 +7,7 @@
 <h1 align="center">Twenty years later, Heavy Weapon is back.</h1>
 
 <p align="center">
-  Originally developed by PopCap Studios, the Xbox 360 combat racing classic Full Auto (2006) returns as a native Windows experience. Race through destructible streets and use Unwreck to rewind a mistake and take another shot.
+  Originally developed by PopCap Studios, the Xbox 360 side-scrolling tank shooter Heavy Weapon (2006) returns as a native Windows experience with online features the original PC port never had. Blast your way through intense battlefields and use nukes to save the day when enemies overwhelm. 
 </p>
 
 <p align="center"><strong>This is a beta release for Windows only. Linux and Android will arrive in the future. You may encounter bugs, crashes, and performance issues, including frame rate drops during sessions. Some listed features may be absent or not fully functional depending on the beta build.</strong></p>
@@ -17,7 +17,7 @@
 <h2 align="center">RexLiveless, Multiplayer, Leaderboards, Achievements, Progression, and Challenges</h2>
 
 - The **RexLiveless Guide** brings back customizable profiles and gamerpics, friends lists, messaging, notifications, game invites, auto sign-in, and customizable Guide themes. Open **Friends** and **Achievements** directly from Full Auto’s menus or via the Guide. Press the tilde key (`~`) or your controller’s **Guide** button to open the **RexLiveless Guide**. You can change the keyboard shortcut in **Keyboard & Mouse → RexLiveless Guide**.
-- Race against AI in solo mode or take on up to eight players total in an online race. Find a match, host your own lobby, or join a ranked lobby through RexLiveless.
+- Blast your way through Mission mode solo, play couch co-op in Survival, or take the fight online with up to 3 friends with War Party. Find a match or host your own lobby through RexLiveless.
 - Compare scores with friends and see where you rank on the worldwide leaderboards through RexLiveless and RecompLauncher integration (if used).
 - Revisit players from your online matches under **Social → Recent Players**. Open **Games & Apps → Progression** to see your online level, campaign record, achievement progress, and battlefield stats.
 - Unlock the original Heavy Weapon achievements through RexLiveless and RecompLauncher (if used).
