@@ -31,7 +31,7 @@
 
 - Drop compatible Heavy Weapon mods into `DLC/Mods` and find them under **RexLiveless Guide → Games & Apps → Download Content**.
 - Preview and equip unlocked tank skins and nameplates in the RexLiveless Guide’s **Cosmetics** menu. You can also choose an optional country flag for your lobby name. Turn off **Show Cosmetics** in **Game Settings** to restore the original look without losing your unlocks.
-- Bring your own soundtrack to Heavy Weapon, from the menus to the battlefield. Drop WAV tracks into `Music`, or create one folder per playlist under `Music/Playlists`. Open **RexLiveless Guide → Settings → Custom Music** to pick a track, play a playlist, or shuffle. Custom music replaces the original soundtrack in menus and during sessions without turning off engine sounds or sound effects. Choose **Off** to bring back the original soundtrack.
+- Bring your own soundtrack to Heavy Weapon, from the menus to the battlefield. Drop WAV tracks into `Music`, or create one folder per playlist under `Music/Playlists`. Open **RexLiveless Guide → Settings → Custom Music** to pick a track, play a playlist, or shuffle. Custom music replaces the original soundtrack in menus and during sessions without turning off gameplay sounds. Choose **Off** to bring back the original soundtrack.
 
 <h2 align="center">Controls, Accessibility, VR, and Graphics</h2>
 
