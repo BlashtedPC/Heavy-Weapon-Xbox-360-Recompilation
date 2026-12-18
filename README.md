@@ -38,7 +38,7 @@
 - Play with a compatible controller or use keyboard and mouse. Remap keyboard controls inspired by the original PC port in **Game Settings**. 
 - Adjust additional controller options under **Controls** in either RecompLauncher or standalone **Game Settings**.
 - **Enhanced controller feedback** is on by default under **Controls** for supported **DualSense Adaptive Triggers** and **Xbox Impulse Triggers**, adding more immersion when firing a nuke. Plus, brand new **Haptic Feedback** has been implemented for modern controllers such as DualSense, Switch 2 Joy-Cons and Pro Controllers, as well the new Steam Controller.
-- On a compatible **DualShock 4** or **DualSense**, the light bar flashes red when you get blown up and stops flashing when you respawn.
+- On a compatible **DualShock 4** or **DualSense**, the light bar flashes red when you get blown up and stops flashing when you respawn. During raids, the lightbar flashes yellow as warning. 
 - Use the mouse to navigate every menu, click options, and confirm prompts. Button prompts adapt to your keyboard bindings or active supported controller in both the original menus and the **RexLiveless Guide**.
 - **Wii Remote and Nunchuk:** Use the Wii Remote and Nunchuck With a compatible IR sensor bar, point at menus using a tilting glove cursor and save your calibration between sessions. Use the D-pad to navigate and the Nunchuk stick to aim/shoot, press **B** to nuke or press **Home** to open the **RexLiveless Guide**.
 - **GameCube and WaveBird:** Play with a wired GameCube controller or a wireless WaveBird through a compatible USB adapter. Menus and the **RexLiveless Guide** show GameCube button prompts.
