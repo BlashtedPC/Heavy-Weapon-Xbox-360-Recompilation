@@ -75,7 +75,7 @@
 </p>
 
 <p align="center">
-  <strong>Windows:</strong> Allow <amount here> GB of free space if the build tools are already installed, or <amount here> GB if setup needs to install Visual Studio Build Tools and the Windows SDK. Allow another <amount here> if you keep your Heavy Weapon game file and Title Update #1 on the same drive.
+  <strong>Windows:</strong> Allow x GB of free space if the build tools are already installed, or x GB if setup needs to install Visual Studio Build Tools and the Windows SDK. Allow another x if you keep your Heavy Weapon game file and Title Update #1 on the same drive.
 </p>
 
 <p align="center">
