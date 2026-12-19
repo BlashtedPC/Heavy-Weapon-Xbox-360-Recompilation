@@ -16,7 +16,7 @@
 
 <h2 align="center">RexLiveless, Multiplayer, Leaderboards, Achievements, Progression, and Challenges</h2>
 
-- The **RexLiveless Guide** brings back customizable profiles and gamerpics, friends lists, messaging, notifications, game invites, auto sign-in, and customizable Guide themes. Open **Friends** and **Achievements** directly from Full Auto’s menus or via the Guide. Press the tilde key (`~`) or your controller’s **Guide** button to open the **RexLiveless Guide**. You can change the keyboard shortcut in **Keyboard & Mouse → RexLiveless Guide**.
+- The **RexLiveless Guide** brings back customizable profiles and gamerpics, friends lists, messaging, notifications, game invites, auto sign-in, and customizable Guide themes. Open **Friends** and **Achievements** directly from Heavy Weapon’s menus or via the Guide. Press the tilde key (`~`) or your controller’s **Guide** button to open the **RexLiveless Guide**. You can change the keyboard shortcut in **Keyboard & Mouse → RexLiveless Guide**.
 - Blast your way through Mission mode solo, play couch co-op in Survival, or take the fight online with up to 3 friends with War Party. Find a match or host your own lobby through RexLiveless.
 - Compare scores with friends and see where you rank on the worldwide leaderboards through RexLiveless and RecompLauncher integration (if used).
 - Revisit players from your online matches under **Social → Recent Players**. Open **Games & Apps → Progression** to see your online level, campaign record, achievement progress, and battlefield stats.
@@ -100,7 +100,7 @@
 Search for <strong>Heavy Weapon (Xbox 360)</strong> in the RecompLauncher catalog. Select <strong>Install → Easy Setup</strong>, then choose your Heavy Weapon Xbox 360 game file and Title Update #1. Setup reuses compatible build tools already installed and can download missing tools as needed. The first build may take several minutes.
 </p>
 
-<p align="center"><a href="https://recomplauncher.com/game/heavy-weapon-xbox-360-recompilation"><strong>View Heavy Weapon on RecompLauncher</strong></a></p>
+<p align="center"><a href="https://recomplauncher.com/game/Heavy-Weapon-xbox-360-recompilation"><strong>View Heavy Weapon on RecompLauncher</strong></a></p>
 
 -------------------
 
