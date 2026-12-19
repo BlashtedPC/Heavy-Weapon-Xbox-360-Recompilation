@@ -76,7 +76,7 @@
 </p>
 
 <p align="center">
-  <strong>Windows:</strong> Allow x GB of free space if the build tools are already installed, or x GB if setup needs to install Visual Studio Build Tools and the Windows SDK. Allow another x if you keep your Heavy Weapon game file and Title Update #1 on the same drive.
+  <strong>Windows:</strong> Allow x GB of free space if the build tools are already installed, or x GB if setup needs to install Visual Studio Build Tools and the Windows SDK. Allow another 36MB if you keep your Heavy Weapon game file on the same drive.
 </p>
 
 <p align="center">
@@ -84,7 +84,7 @@
 </p>
 
 <p align="center">
-  Your own legally acquired Xbox 360 Heavy Weapon (<code>.stfs</code>) and the Title Update #1 file.
+  Your own legally acquired Xbox 360 Heavy Weapon (<code>.stfs</code>). This game does not have a title update.
 </p>
 
 <p align="center">
@@ -98,7 +98,7 @@
 <h1 align="center">Recommended Installation via RecompLauncher</h1>
 
 <p align="center">
-Search for <strong>Heavy Weapon (Xbox 360)</strong> in the RecompLauncher catalog. Select <strong>Install → Easy Setup</strong>, then choose your Xbox 360 Heavy Weapon (<code>.stfs</code>) and Title Update #1. Setup reuses compatible build tools already installed and can download missing tools as needed. The first build may take several minutes.
+Search for <strong>Heavy Weapon (Xbox 360)</strong> in the RecompLauncher catalog. Select <strong>Install → Easy Setup</strong>, then choose your Xbox 360 Heavy Weapon (<code>.stfs</code>). Setup reuses compatible build tools already installed and can download missing tools as needed. The first build may take several minutes.
 </p>
 
 <p align="center"><a href="https://recomplauncher.com/game/Heavy-Weapon-xbox-360-recompilation"><strong>View Heavy Weapon on RecompLauncher</strong></a></p>
@@ -108,7 +108,7 @@ Search for <strong>Heavy Weapon (Xbox 360)</strong> in the RecompLauncher catalo
 <p align="center"><strong>Standalone Installation for Windows:</strong></p>
 
 <p align="center">
-Download and extract the Windows ZIP from Releases. Double-click <code>Start Heavy Weapon.cmd</code>, then select your Xbox 360 Heavy Weapon (<code>.stfs</code>) and Title Update #1. Review any prompts to install missing build tools. After setup, launch the game from the <strong>Heavy Weapon (2006)</strong> desktop shortcut or by running <code>Start Heavy Weapon.cmd</code> again. Standalone checks for updates in the background and keeps your saves and settings. Keep the extracted folder in place for the shortcuts. To change settings without rebuilding, close the game and open the <strong>Heavy Weapon Settings</strong> shortcut or <code>Heavy Weapon Settings.cmd</code>. <code>Windows.Licensing.zip</code> isn’t needed to install or play.
+Download and extract the Windows ZIP from Releases. Double-click <code>Start Heavy Weapon.cmd</code>, then select your Xbox 360 Heavy Weapon (<code>.stfs</code>). Review any prompts to install missing build tools. After setup, launch the game from the <strong>Heavy Weapon (2006)</strong> desktop shortcut or by running <code>Start Heavy Weapon.cmd</code> again. Standalone checks for updates in the background and keeps your saves and settings. Keep the extracted folder in place for the shortcuts. To change settings without rebuilding, close the game and open the <strong>Heavy Weapon Settings</strong> shortcut or <code>Heavy Weapon Settings.cmd</code>. <code>Windows.Licensing.zip</code> isn’t needed to install or play.
 </p>
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -138,7 +138,7 @@ This is an independent, noncommercial, fan-made research project created with th
 </p>
 
 <p align="center">
-This project does not distribute proprietary Heavy Weapon game files, updates, code, or DLC. You must provide your own lawfully acquired copy of Heavy Weapon for Xbox 360 and the required Title Update #1 file. Do not redistribute proprietary Heavy Weapon content unless you have permission from the applicable rights holder or are otherwise permitted by law. This project is available free of charge and does not accept donations or sponsorships.
+This project does not distribute proprietary Heavy Weapon game files, updates, code, or DLC. You must provide your own lawfully acquired copy of Heavy Weapon for Xbox 360. Do not redistribute proprietary Heavy Weapon content unless you have permission from the applicable rights holder or are otherwise permitted by law. This project is available free of charge and does not accept donations or sponsorships.
 </p>
 
 <p align="center">
