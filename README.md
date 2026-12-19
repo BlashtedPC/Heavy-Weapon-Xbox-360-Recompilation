@@ -84,7 +84,7 @@
 </p>
 
 <p align="center">
-  Your own legally acquired Xbox 360 Heavy Weapon game file (<code>.stfs</code>) and the Title Update #1 file.
+  Your own legally acquired Xbox 360 Heavy Weapon (<code>.stfs</code>) and the Title Update #1 file.
 </p>
 
 <p align="center">
@@ -98,7 +98,7 @@
 <h1 align="center">Recommended Installation via RecompLauncher</h1>
 
 <p align="center">
-Search for <strong>Heavy Weapon (Xbox 360)</strong> in the RecompLauncher catalog. Select <strong>Install → Easy Setup</strong>, then choose your Heavy Weapon Xbox 360 game file and Title Update #1. Setup reuses compatible build tools already installed and can download missing tools as needed. The first build may take several minutes.
+Search for <strong>Heavy Weapon (Xbox 360)</strong> in the RecompLauncher catalog. Select <strong>Install → Easy Setup</strong>, then choose your Xbox 360 Heavy Weapon (<code>.stfs</code>) and Title Update #1. Setup reuses compatible build tools already installed and can download missing tools as needed. The first build may take several minutes.
 </p>
 
 <p align="center"><a href="https://recomplauncher.com/game/Heavy-Weapon-xbox-360-recompilation"><strong>View Heavy Weapon on RecompLauncher</strong></a></p>
@@ -108,7 +108,7 @@ Search for <strong>Heavy Weapon (Xbox 360)</strong> in the RecompLauncher catalo
 <p align="center"><strong>Standalone Installation for Windows:</strong></p>
 
 <p align="center">
-Download and extract the Windows ZIP from Releases. Double-click <code>Start Heavy Weapon.cmd</code>, then select your Heavy Weapon Xbox 360 game file and Title Update #1. Review any prompts to install missing build tools. After setup, launch the game from the <strong>Heavy Weapon (2006)</strong> desktop shortcut or by running <code>Start Heavy Weapon.cmd</code> again. Standalone checks for updates in the background and keeps your saves and settings. Keep the extracted folder in place for the shortcuts. To change settings without rebuilding, close the game and open the <strong>Heavy Weapon Settings</strong> shortcut or <code>Heavy Weapon Settings.cmd</code>. <code>Windows.Licensing.zip</code> isn’t needed to install or play.
+Download and extract the Windows ZIP from Releases. Double-click <code>Start Heavy Weapon.cmd</code>, then select your Xbox 360 Heavy Weapon (<code>.stfs</code>) and Title Update #1. Review any prompts to install missing build tools. After setup, launch the game from the <strong>Heavy Weapon (2006)</strong> desktop shortcut or by running <code>Start Heavy Weapon.cmd</code> again. Standalone checks for updates in the background and keeps your saves and settings. Keep the extracted folder in place for the shortcuts. To change settings without rebuilding, close the game and open the <strong>Heavy Weapon Settings</strong> shortcut or <code>Heavy Weapon Settings.cmd</code>. <code>Windows.Licensing.zip</code> isn’t needed to install or play.
 </p>
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
