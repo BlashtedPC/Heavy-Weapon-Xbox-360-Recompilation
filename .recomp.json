@@ -1,0 +1,29 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Heavy Weapon",
+  "system": "Xbox 360",
+  "type": "recomp",
+  "project": "Heavy Weapon (2006) Xbox 360 Recompilation",
+  "status": "in-progress",
+  "targets": [
+    "Windows"
+  ],
+  "toolchain": "ReXGlue",
+  "approach": "Static recompilation of the Xbox 360 Xbox Live Arcade version.",
+  "original": {
+    "serial": "58410810"
+  },
+  "maintainers": [
+    {
+      "name": "BlashtedPC",
+      "link": "https://github.com/BlashtedPC"
+    }
+  ],
+  "links": [
+    {
+      "label": "Project",
+      "url": "https://github.com/BlashtedPC/Heavy-Weapon-Xbox-360-Recompilation"
+    }
+  ],
+  "notes": "Requires an already-readable default.xex supplied by the player from their own Xbox Live Arcade copy. No title update is required."
+}
