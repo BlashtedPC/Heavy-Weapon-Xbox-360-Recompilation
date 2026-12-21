@@ -18,7 +18,7 @@
 
 - The **RexLiveless Guide** brings back customizable profiles and gamerpics, friends lists, messaging, notifications, game invites, auto sign-in, and customizable Guide themes. Open **Friends** and **Achievements** directly from Heavy Weapon’s menus or via the Guide. Press the tilde key (`~`) or your controller’s **Guide** button to open the **RexLiveless Guide**. You can change the keyboard shortcut in **Keyboard & Mouse → RexLiveless Guide**.
 - Blast your way through Mission mode solo, play couch co-op in Survival, or take the fight online with up to 4 players with War Party. Find a match or host your own lobby through RexLiveless.
-- Compare scores with friends and see where you rank on the worldwide leaderboards through RexLiveless and RecompLauncher integration (if used).
+- Compare scores with friends and see where you rank on the worldwide leaderboards through RexLiveless and RecompLauncher integration.
 - Revisit players from your online matches under **Social → Recent Players**. Open **Games & Apps → Progression** to see your online level, campaign record, achievement progress, and battlefield stats.
 - Unlock the original Heavy Weapon achievements through RexLiveless and RecompLauncher.
 - **Cross-platform play and cross-saves:** Play with friends across compatible platforms and pick up your save on another supported device.
