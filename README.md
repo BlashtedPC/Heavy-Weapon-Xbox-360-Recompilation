@@ -4,7 +4,7 @@
 <img src="https://github.com/BlashtedPC/Heavy-Weapon-Xbox-360-Recompilation/blob/main/Heavy%20Weapon%20Title%20Image.jpg" alt="Heavy Weapon Title Image" width="200">
 </p>
 
-<h1 align="center">Twenty years later, Heavy Weapon is back.</h1>
+<h1 align="center">Twenty years later, the better Heavy Weapon is back.</h1>
 
 <p align="center">
   Originally developed by PopCap Studios, the Xbox 360 version of the side-scrolling tank shooter Heavy Weapon (2006) returns as a native Windows experience with online features the original PC port never had. Blast your way through intense battlefields and use nukes to save the day when enemies overwhelm. 
