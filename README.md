@@ -4,10 +4,10 @@
 <img src="https://github.com/BlashtedPC/Heavy-Weapon-Xbox-360-Recompilation/blob/main/Heavy%20Weapon%20Title%20Image.jpg?raw=true" alt="Heavy Weapon Title Image" width="200">
 </p>
 
-<h1 align="center">Nineteen years later, Heavy Weapon is back.</h1>
+<h1 align="center">Nineteen years later, the better Heavy Weapon is back.</h1>
 
 <p align="center">
-  Originally developed by PopCap Games, the Xbox Live Arcade shooter Heavy Weapon: Atomic Tank (2007) returns as a native PC experience. Roll your tank across the battlefield and blast the Red Star war machine out of the sky.
+  Originally developed by PopCap Games, the Xbox Live Arcade version of Heavy Weapon: Atomic Tank (2007) returns as a native PC experience. Roll your tank across the battlefield and blast the Red Star war machine out of the sky.
 </p>
 
 <p align="center"><strong>This release is for Windows only.</strong></p>
