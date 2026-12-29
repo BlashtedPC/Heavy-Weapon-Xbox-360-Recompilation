@@ -1,10 +1,10 @@
 {
   "$schema": "https://recomp.fyi/schema/v1.json",
-  "game": "Heavy Weapon",
+  "game": "Heavy Weapon: Atomic Tank",
   "system": "Xbox 360",
   "type": "recomp",
-  "project": "Heavy Weapon (2006) Xbox 360 Recompilation",
-  "status": "in-progress",
+  "project": "Heavy Weapon (2007) Xbox 360 Recompilation",
+  "status": "playable",
   "targets": [
     "Windows"
   ],
@@ -25,5 +25,5 @@
       "url": "https://github.com/BlashtedPC/Heavy-Weapon-Xbox-360-Recompilation"
     }
   ],
-  "notes": "Requires an already-readable default.xex supplied by the player from their own Xbox Live Arcade copy. No title update is required."
+  "notes": "Requires the player's own Xbox 360 copy of Heavy Weapon (title ID 58410810). No game files are included."
 }
