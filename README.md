@@ -42,8 +42,7 @@
 - **DualSense Adaptive Triggers**, **Xbox Impulse Triggers**, and rumble. On a compatible **DualShock 4** or **DualSense**, the light bar turns red when you lose a tank and yellow during air raids and boss warnings.
 - **Wii Remote and Nunchuk**, **GameCube and WaveBird** through a compatible USB adapter, **Xbox Adaptive Controller**, and **PlayStation Access controller**.
 - **VR virtual screen:** Play Heavy Weapon on an optional virtual screen with OpenXR headsets, with controller, hand pinch, or gaze pointing.
-- Fine-tune the picture with full-screen or windowed mode, DirectX 12 (recommended) or Vulkan rendering, standard FXAA (off by default), anisotropic filtering, VSync, variable refresh rate on displays that support it, 60 FPS gameplay, and render resolutions up to 8K.
-- Enable **HDR output** on a compatible display, with adjustable HDR reference white and SDR fallback.
+- Fine-tune the picture with full-screen or windowed mode, DirectX 12 (recommended) or Vulkan rendering, standard FXAA (off by default), anisotropic filtering, VSync, variable refresh rate on displays that support it (auto-enabled), 60 FPS gameplay, and render resolutions up to 8K.
 - Color-vision options include settings for deuteranopia, protanopia, and tritanopia, along with mono audio and high contrast modes.
 
 <h2 align="center">Miscellaneous Additions</h2>
