@@ -1,0 +1,682 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Heavy Weapon (Xbox 360)",
+  "repo": "BlashtedPC/Heavy-Weapon-Xbox-360-Recompilation",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your Xbox 360 copy of Heavy Weapon",
+      "help": "Select your own Heavy Weapon game package file, or default.xex from an extracted copy. No title update is needed.",
+      "formats": [
+        {
+          "type": "file"
+        }
+      ],
+      "check": {
+        "ids": [
+          "58410810"
+        ]
+      }
+    }
+  ],
+  "start": {
+    "program": [
+      "heavy_weapon_prepare.exe"
+    ],
+    "args": [
+      "--play",
+      "--out={data}/heavy-weapon"
+    ],
+    "opens": "game"
+  },
+  "prepare": {
+    "program": [
+      "heavy_weapon_prepare.exe"
+    ],
+    "args": [
+      "--game={input:game}",
+      "--out={data}/heavy-weapon"
+    ],
+    "label": "Verifying your game and building Heavy Weapon (may take a couple minutes)",
+    "done": [
+      "{data}/heavy-weapon/install-ready.txt",
+      "{data}/heavy-weapon/app/heavy_weapon.exe",
+      "{data}/heavy-weapon/game/default.xex",
+      "{data}/heavy-weapon/metadata/achievements.toml"
+    ]
+  },
+  "saves": [
+    "{data}/heavy-weapon/data/user",
+    "{data}/heavy-weapon/data/heavy_weapon.toml",
+    "{data}/heavy-weapon/data/career.json",
+    "{data}/heavy-weapon/data/music-choice.txt"
+  ],
+  "folders": {
+    "saves": [
+      {
+        "path": "{data}/heavy-weapon/data/user"
+      }
+    ],
+    "cache": [
+      {
+        "path": "{data}/heavy-weapon/data/cache"
+      }
+    ],
+    "logs": [
+      {
+        "path": "{data}/heavy-weapon/data/logs"
+      }
+    ],
+    "game": [
+      {
+        "path": "{data}/heavy-weapon/game"
+      }
+    ],
+    "music": [
+      {
+        "path": "{data}/heavy-weapon/data/Music"
+      }
+    ],
+    "mods": [
+      {
+        "path": "{data}/heavy-weapon/data/DLC/Mods"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "saves",
+      "label": "Open Saves Folder",
+      "open": "saves"
+    },
+    {
+      "id": "logs",
+      "label": "Open Logs Folder",
+      "open": "logs"
+    },
+    {
+      "id": "music",
+      "label": "Open Music Folder",
+      "open": "music"
+    },
+    {
+      "id": "mods",
+      "label": "Open DLC/Mods Folder",
+      "open": "mods"
+    }
+  ],
+  "config": [
+    {
+      "id": "main",
+      "format": "toml",
+      "file": [
+        {
+          "path": "{data}/heavy-weapon/data/heavy_weapon.toml"
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "id": "window_mode",
+      "label": "Window mode",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Windowed",
+          "set": {
+            "ui/fullscreen": "false"
+          }
+        },
+        {
+          "label": "Fullscreen",
+          "set": {
+            "ui/fullscreen": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "ui/fullscreen": "true"
+      }
+    },
+    {
+      "id": "resolution",
+      "label": "Render resolution",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Automatic (desktop resolution)",
+          "set": {
+            "heavy_weapon_display/render_resolution": "\"auto\""
+          }
+        },
+        {
+          "label": "720p (original)",
+          "set": {
+            "heavy_weapon_display/render_resolution": "\"720p\""
+          }
+        },
+        {
+          "label": "1080p",
+          "set": {
+            "heavy_weapon_display/render_resolution": "\"1080p\""
+          }
+        },
+        {
+          "label": "1440p",
+          "set": {
+            "heavy_weapon_display/render_resolution": "\"1440p\""
+          }
+        },
+        {
+          "label": "4K",
+          "set": {
+            "heavy_weapon_display/render_resolution": "\"4k\""
+          }
+        },
+        {
+          "label": "5K",
+          "set": {
+            "heavy_weapon_display/render_resolution": "\"5k\""
+          }
+        },
+        {
+          "label": "8K",
+          "set": {
+            "heavy_weapon_display/render_resolution": "\"8k\""
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon_display/render_resolution": "\"auto\""
+      },
+      "help": "The game was made for 720p and scales in whole steps, so 1080p is drawn at 1440p and scaled down. Restart to apply."
+    },
+    {
+      "id": "renderer",
+      "label": "Renderer",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "DirectX 12",
+          "set": {
+            "gpu/driver": "\"d3d12\""
+          }
+        },
+        {
+          "label": "Vulkan",
+          "set": {
+            "gpu/driver": "\"vulkan\""
+          }
+        }
+      ],
+      "defaults": {
+        "gpu/driver": "\"d3d12\""
+      }
+    },
+    {
+      "id": "vsync",
+      "label": "VSync",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "gpu/vsync": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "gpu/vsync": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "gpu/vsync": "true"
+      }
+    },
+    {
+      "id": "fxaa",
+      "label": "FXAA",
+      "group": "Graphics",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "gpu.xenos/swap_post_effect": "\"none\""
+          }
+        },
+        {
+          "label": "Standard",
+          "set": {
+            "gpu.xenos/swap_post_effect": "\"fxaa\""
+          }
+        }
+      ],
+      "defaults": {
+        "gpu.xenos/swap_post_effect": "\"none\""
+      }
+    },
+    {
+      "id": "hdr",
+      "label": "HDR output",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "gpu.d3d12/hdr": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "gpu.d3d12/hdr": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "gpu.d3d12/hdr": "false"
+      },
+      "help": "DirectX 12 with an HDR display."
+    },
+    {
+      "id": "color_vision",
+      "label": "Color-vision support",
+      "group": "Accessibility",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "gpu.d3d12/color_vision": "0"
+          }
+        },
+        {
+          "label": "Deuteranopia",
+          "set": {
+            "gpu.d3d12/color_vision": "1"
+          }
+        },
+        {
+          "label": "Protanopia",
+          "set": {
+            "gpu.d3d12/color_vision": "2"
+          }
+        },
+        {
+          "label": "Tritanopia",
+          "set": {
+            "gpu.d3d12/color_vision": "3"
+          }
+        }
+      ],
+      "defaults": {
+        "gpu.d3d12/color_vision": "0"
+      }
+    },
+    {
+      "id": "high_contrast",
+      "label": "High-contrast mode",
+      "group": "Accessibility",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "gpu.d3d12/high_contrast": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "gpu.d3d12/high_contrast": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "gpu.d3d12/high_contrast": "false"
+      }
+    },
+    {
+      "id": "mono",
+      "label": "Mono audio",
+      "group": "Accessibility",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "apu.sdl/mono": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "apu.sdl/mono": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "apu.sdl/mono": "false"
+      }
+    },
+    {
+      "id": "prompts",
+      "label": "Button prompts",
+      "group": "Controls",
+      "choices": [
+        {
+          "label": "Match my controller",
+          "set": {
+            "heavy_weapon_display/button_prompts": "\"auto\""
+          }
+        },
+        {
+          "label": "Xbox",
+          "set": {
+            "heavy_weapon_display/button_prompts": "\"xbox\""
+          }
+        },
+        {
+          "label": "PlayStation",
+          "set": {
+            "heavy_weapon_display/button_prompts": "\"playstation\""
+          }
+        },
+        {
+          "label": "Nintendo Switch",
+          "set": {
+            "heavy_weapon_display/button_prompts": "\"switch\""
+          }
+        },
+        {
+          "label": "Steam",
+          "set": {
+            "heavy_weapon_display/button_prompts": "\"steam\""
+          }
+        },
+        {
+          "label": "Keyboard",
+          "set": {
+            "heavy_weapon_display/button_prompts": "\"keyboard\""
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon_display/button_prompts": "\"auto\""
+      }
+    },
+    {
+      "id": "controller_effects",
+      "label": "Triggers and light bar",
+      "group": "Controls",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/controller_effects": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/controller_effects": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/controller_effects": "true"
+      }
+    },
+    {
+      "id": "show_fps",
+      "label": "FPS counter",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/show_fps": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/show_fps": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/show_fps": "true"
+      }
+    },
+    {
+      "id": "show_cosmetics",
+      "label": "Show Cosmetics",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/show_cosmetics": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/show_cosmetics": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/show_cosmetics": "true"
+      }
+    },
+    {
+      "id": "menu_extras",
+      "label": "Main menu extras",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/menu_extras": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/menu_extras": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/menu_extras": "true"
+      }
+    },
+    {
+      "id": "show_clock",
+      "label": "Show Clock",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/show_clock": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/show_clock": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/show_clock": "true"
+      }
+    },
+    {
+      "id": "show_ticker",
+      "label": "Show Heavy Weapon Daily",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/show_ticker": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/show_ticker": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/show_ticker": "true"
+      }
+    },
+    {
+      "id": "show_challenges",
+      "label": "Show Challenges",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/show_challenges": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/show_challenges": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/show_challenges": "true"
+      }
+    },
+    {
+      "id": "show_active_matches",
+      "label": "Show Active Matches",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/show_active_matches": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/show_active_matches": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/show_active_matches": "true"
+      }
+    },
+    {
+      "id": "show_credits",
+      "label": "Show Welcome and Credits",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/show_credits": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/show_credits": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/show_credits": "true"
+      }
+    },
+    {
+      "id": "show_unlock_notices",
+      "label": "Show Unlock Notifications",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/show_unlock_notices": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/show_unlock_notices": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/show_unlock_notices": "true"
+      }
+    },
+    {
+      "id": "vr",
+      "label": "VR virtual screen",
+      "group": "VR",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon_display/vr_enabled": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon_display/vr_enabled": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon_display/vr_enabled": "false"
+      },
+      "help": "Connect an OpenXR headset to this PC first."
+    },
+    {
+      "id": "vr_pointer",
+      "label": "VR pointer",
+      "group": "VR",
+      "choices": [
+        {
+          "label": "Controllers",
+          "set": {
+            "heavy_weapon_display/vr_input_mode": "\"controller\""
+          }
+        },
+        {
+          "label": "Hand pinch",
+          "set": {
+            "heavy_weapon_display/vr_input_mode": "\"hands\""
+          }
+        },
+        {
+          "label": "Gaze",
+          "set": {
+            "heavy_weapon_display/vr_input_mode": "\"gaze\""
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon_display/vr_input_mode": "\"controller\""
+      }
+    }
+  ]
+}

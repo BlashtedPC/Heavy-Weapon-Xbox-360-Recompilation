@@ -1,0 +1,137 @@
+{
+  "title": "Heavy Weapon",
+  "titleId": "58410810",
+  "mediaId": "14802CB4",
+  "version": "00000102",
+  "baseVersion": "00000102",
+  "titleUpdateRequired": false,
+  "sdk": "0.16.0",
+  "sdkArchiveSHA256": "1156440A4F7B765B6B2542B4FCCDF530103ECA9FFC0C89E8CE92D188CF0E5577",
+  "files": [
+    {
+      "path": "default.xex",
+      "length": 7806976,
+      "sha256": "AD84030A49DF1B0A6B5F30AE0D9E9B409E7DE82A7EEB7DD9626973E264E0D881"
+    },
+    {
+      "path": "ArcadeInfo.xml",
+      "length": 7810,
+      "sha256": "56D6C817F50BC63A854F76E7A6F312537E1192B1C1759BD38848B686BBB9F0FF"
+    },
+    {
+      "path": "Images/logo.jpg",
+      "length": 110585,
+      "sha256": "4974A35548AE85B1564B815F9EE48E328ED022E058EEECD798F789988E3B118E"
+    },
+    {
+      "path": "Images/ctxm_logo.jpg",
+      "length": 25386,
+      "sha256": "1A09129CDADBAB0C15104CB760C9B26DFE635B3C2C2E61D69B184738FC31BED2"
+    },
+    {
+      "path": "Images/title_image.png",
+      "length": 4991,
+      "sha256": "CABDC1D72090D97A6A51AA97E0FD87642DF4B538DD260615A87BB756D4FC3966"
+    },
+    {
+      "path": "resources/resources.xpr",
+      "length": 29925388,
+      "sha256": "8E2C93EE6C3ED379401382FEBCCE96FF60948AEC0A4571C67A4DA07128BA4AF6"
+    },
+    {
+      "path": "Images/Live/Ach_01.png",
+      "length": 7966,
+      "sha256": "AC6725F2AC5935131D162821244CF05934F382973D30502AAE2FE8DE27B357A9"
+    },
+    {
+      "path": "Images/Live/Ach_02.png",
+      "length": 9647,
+      "sha256": "F07FA8EFE4B8A0F510D0E1714E0BF7BB13951E5DC6E4CD272ECF3B717AA48CCD"
+    },
+    {
+      "path": "Images/Live/Ach_03.png",
+      "length": 9645,
+      "sha256": "4CFAF78730E8316244ADDB5AA761667BB4E94BC60C4FEE39E5975513C0B9FBC9"
+    },
+    {
+      "path": "Images/Live/Ach_04.png",
+      "length": 7605,
+      "sha256": "F1153E7F29675BAA4E8FFAB619E386D805B8915CF74E9BA108A764EF6B135CCA"
+    },
+    {
+      "path": "Images/Live/Ach_05.png",
+      "length": 8407,
+      "sha256": "20D8E095B169C008E510024C8CF47608C0D545227AD25FA6976CE5100A7A2B71"
+    },
+    {
+      "path": "Images/Live/Ach_06.png",
+      "length": 8117,
+      "sha256": "D90277EC0A6590993E5834548C6252269A3FE8870DF08728774A5BD0FE6F0EA9"
+    },
+    {
+      "path": "Images/Live/Ach_07.png",
+      "length": 7118,
+      "sha256": "6393252A3C5001FF1968A998C80525A5C817E5B2493D37CE628052B434FDAD0F"
+    },
+    {
+      "path": "Images/Live/Ach_08.png",
+      "length": 7301,
+      "sha256": "D9A9F63661DB323E61F7D253B1FDC857EE29302F25FE2FAF41149E2DE8FC5E16"
+    },
+    {
+      "path": "Images/Live/Ach_09.png",
+      "length": 7854,
+      "sha256": "1A8094DE6F90E20487A0A0559D35FA7D2FB45E7F23B39FD3085702FBE25ECC38"
+    },
+    {
+      "path": "Images/Live/Ach_10.png",
+      "length": 9178,
+      "sha256": "88D1A74BAD2D5F9B1438C5B9D2EF6D08DAC81FFED9874CD93EF869BBF0E41FBA"
+    },
+    {
+      "path": "Images/Live/Ach_11.png",
+      "length": 7519,
+      "sha256": "242692A5973A48F188EACE73A5487ED412D7B726D9ABEF27DA70AECEB28B2490"
+    },
+    {
+      "path": "Images/Live/Ach_12.png",
+      "length": 9373,
+      "sha256": "45E0272548889B2FCF76F0B71159ED4F503A21320F93DB277673DD45447748DD"
+    },
+    {
+      "path": "Images/Live/CERO_A.png",
+      "length": 7633,
+      "sha256": "D941028F441D77A6AD602DCE491AB0FD8E90D0F85962D7CF6E43EC5A89427D6A"
+    },
+    {
+      "path": "Images/Live/ESRB_E10.png",
+      "length": 1506,
+      "sha256": "0BE4348AEB8F2FC9E7A28182A6C99A42E1B8D582F5B1FB318CF7BE3D14BB02F8"
+    },
+    {
+      "path": "Images/Live/KMRB_A.png",
+      "length": 5574,
+      "sha256": "36040A8166C771426B4D6C3DCC5AFAE21EB3E38085AFC2BFB3A63028B6C21F8D"
+    },
+    {
+      "path": "Images/Live/OFLC_AU_PG.png",
+      "length": 2774,
+      "sha256": "A9CD7193A07126A150760A98A5178446F4A1F28C28BBD9778DCC92289B381EE3"
+    },
+    {
+      "path": "Images/Live/PEGI_6P.png",
+      "length": 4215,
+      "sha256": "3BAE98A1E4F5BA3AB288EE0C3CE9CE4E579A0467C13D2CCA9E942EFD04A87A96"
+    },
+    {
+      "path": "Images/Live/PEGI_7P.png",
+      "length": 4120,
+      "sha256": "93187127997556A2D5F11ECA270877CC178B59B964AF44E5881A91E9231074CD"
+    },
+    {
+      "path": "Images/Live/USK_12.png",
+      "length": 5799,
+      "sha256": "BB922EEE9BF265F2B234244E84ED1196983E74DDC0A631A87F2097F6DDF2AFAA"
+    }
+  ]
+}

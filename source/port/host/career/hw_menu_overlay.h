@@ -1,0 +1,350 @@
+#pragma once
+// Main-menu extras, laid out and styled like UNO's: the Heavy Weapon Daily ticker up to the clock; bottom left
+// the information panel (Active Matches, welcome message, credits) with the challenges stacked above it. In a
+// lobby, the player's rank, flag, nameplate and frame on their tank square.
+#include "../guide/guide-source/lang/guide_text.h"
+#include "hw_career.h"
+#include "hw_career_menu.h"
+#include "net.h"
+#include "../guide/guide-source/lang/guide_lang.h"
+#include "../guide/guide-source/src/ui.h"
+#include "../guide/guide-source/src/live.h"
+#include <rexglue_guide/guide.h>
+#include <imgui.h>
+#include <algorithm>
+#include <array>
+#include <cfloat>
+#include <chrono>
+#include <cmath>
+#include <deque>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace heavy_weapon::menu_overlay {
+inline constexpr char kWelcome[] =
+    "Welcome to the Heavy Weapon (Xbox 360) Recompilation! Enjoy your time reliving the golden days of the "
+    "Xbox Live Arcade and be sure to leave feedback!";
+inline constexpr char kCreator[] = "Created By: Blashted <3";
+inline constexpr char kThanks[] = "Special thanks to the ReXGlue & RexLiveless projects and the RecompLauncher team.";
+inline constexpr char kIssueReportLine[] = "Please report any bugs or issues via the GitHub repo's Issues tab.";
+
+// History only: from the game's own credits and from published accounts of PopCap Games.
+inline constexpr std::array<std::string_view, 30> kFacts{
+    "Heavy Weapon was first released for PC by PopCap Games in 2005.",
+    "Heavy Weapon is also known as Heavy Weapon: Atomic Tank.",
+    "The game is set in 1984, against the invading armies of the Red Star.",
+    "Heavy Weapon's game design is by Josh Langley and Jason Kapalka.",
+    "Josh Langley also programmed Heavy Weapon and designed its missions.",
+    "The graphics are credited to Josh Langley, Charlie Kothe and Walter Wilson.",
+    "Yannis Brown of Groovy Audio is credited with Heavy Weapon's music.",
+    "The credits name the Love Theme from Heavy Weapon: (Atomic Tank) by MegaLazer.",
+    "Heavy Weapon runs on the PopCap Framework, credited to Brian Fiete.",
+    "Heavy Weapon came to Xbox Live Arcade in 2007, with up to four tanks on screen.",
+    "The Xbox 360 credits include a CTXM team alongside PopCap and Microsoft's Xbox Live Arcade team.",
+    "Heavy Weapon also appeared on PlayStation 3 and Zeebo.",
+    "PopCap was founded in 2000 by John Vechey, Brian Fiete and Jason Kapalka.",
+    "PopCap was first incorporated as Sexy Action Cool, a phrase from a poster for the film Desperado.",
+    "Bejeweled was the first game released under the PopCap name.",
+    "The original Bejeweled was released for web browsers in 2000.",
+    "Bejeweled entered Computer Gaming World's Hall of Fame in 2002.",
+    "Bejeweled 2 arrived in 2004.",
+    "In 2005 PopCap acquired Sprout Games of Seattle, the creators of Feeding Frenzy.",
+    "In early 2006 PopCap opened PopCap International in Dublin, Ireland.",
+    "Peggle was first released for desktop computers in 2007.",
+    "In 2007 PopCap bought SpinTop Games of Vancouver, makers of Mystery P.I.",
+    "PopCap also bought Chicago studio Retro64 in 2007.",
+    "PopCap acquired Gastronaut Studios, the creators of Small Arms, in 2009.",
+    "Plants vs. Zombies was first published by PopCap in May 2009.",
+    "Zuma's Revenge! was released in 2009.",
+    "Bejeweled Blitz arrived in 2009 and Bejeweled 3 in 2010.",
+    "In 2011 PopCap started 4th and Battery, a label for edgier games.",
+    "Electronic Arts announced it would acquire PopCap in July 2011.",
+    "PopCap's home is Seattle, Washington."};
+struct Painter {
+  ImDrawList* draw;
+  ImFont* font;
+  float s;
+  float Width(std::string_view t, float px) const {
+    return font->CalcTextSizeA(px, FLT_MAX, 0, t.data(), t.data() + t.size()).x;
+  }
+  void Put(float x, float y, float px, ImU32 color, std::string_view t) const {
+    guide_lang::AddText(*draw, font, px, {x, y}, color, t.data(), t.data() + t.size());
+  }
+};
+inline constexpr ImU32 kText = IM_COL32(255, 236, 190, 255), kDim = IM_COL32(209, 176, 128, 255),
+                       kPanel = IM_COL32(36, 12, 20, 245), kEdge = IM_COL32(209, 154, 79, 132);
+
+inline void Card(const Painter& p, ImVec2 at, std::string_view title, std::string_view sub,
+                 const career::Cosmetic& plate, const career::Cosmetic& frame, unsigned flag) {
+  const float s = p.s;
+  const ImVec2 end{at.x + 330 * s, at.y + 64 * s};
+  p.draw->AddRectFilled(at, end, career::Rgb(plate.color), 7 * s);
+  p.draw->AddRect(at, end, career::Rgb(frame.accent), 7 * s, 0, 4 * s);
+  p.Put(at.x + 14 * s, at.y + 8 * s, 24 * s, career::Rgb(plate.accent), title);
+  p.Put(at.x + 14 * s, at.y + 36 * s, 19 * s, kText, sub);
+  career::DrawFlag(p.draw, flag, {end.x - 58 * s, at.y + 14 * s}, 44 * s);
+}
+inline std::string RankOf(unsigned level, unsigned prestige) {
+  if (prestige > unsigned(career::kMaxPrestige)) return "Master Prestige";
+  return (prestige ? "Prestige " + std::to_string(prestige) + "  -  " : std::string()) + "Level " + std::to_string(level);
+}
+inline constexpr ImU32 kGold = IM_COL32(255, 217, 133, 255), kCream = IM_COL32(255, 245, 223, 255),
+                       kMuted = IM_COL32(225, 196, 156, 255);
+inline void Panel(ImDrawList* draw, ImVec2 a, ImVec2 b, float round) {
+  draw->AddRectFilled(a, b, kPanel, round);
+  draw->AddRect(a, b, kEdge, round);
+}
+
+// The other players in the online match, while nobody is fighting yet.
+inline void Lobby(const Painter& p, ImVec2 at, bool cosmetics) {
+  if (!cosmetics) return;
+  for (const auto& c : rexglue_guide::net::OtherPlayerCards()) {
+    Card(p, at, c.gamertag, RankOf(c.level, c.prestige),
+         career::AtIndex(career::Slot::kNameplate, c.nameplate), career::AtIndex(career::Slot::kFrame, c.frame), c.flag);
+    at.y += 72 * p.s;
+  }
+}
+
+// Your tank's square in the game's 1280x720 lobby layout: rank and prestige top right, country flag bottom right,
+// your nameplate behind your name with your frame around it. The tank itself wears its skin.
+inline void TankSquare(ImDrawList* draw, ImFont* font, bool cosmetics) {
+  const auto* view = ImGui::GetMainViewport();
+  const float k = std::min(view->Size.x / 1280.f, view->Size.y / 720.f);
+  const auto at = [&](float x, float y) {
+    return ImVec2{view->Pos.x + (view->Size.x - 1280 * k) / 2 + x * k, view->Pos.y + (view->Size.y - 720 * k) / 2 + y * k};
+  };
+  const auto record = career::Store().Snapshot();
+  const std::string text = record.master ? "Master"
+      : (record.prestige ? "P" + std::to_string(record.prestige) + "  " : std::string()) + "Lv " + std::to_string(record.level);
+  const float px = 17.f * k, high = 17 * k;
+  const auto size = font->CalcTextSizeA(px, FLT_MAX, 0, text.c_str());
+  const float half = std::max(high, size.x / 2 + 9 * k);
+  const auto badge = at(408, 143);
+  const ImVec2 middle{std::min(badge.x, at(413, 0).x - half), badge.y};
+  draw->AddRectFilled({middle.x - half, middle.y - high}, {middle.x + half, middle.y + high}, kPanel, high);
+  draw->AddRect({middle.x - half, middle.y - high}, {middle.x + half, middle.y + high},
+                record.master ? IM_COL32(160, 232, 255, 255) : kGold, high, 0, 2.5f * k);
+  guide_lang::AddText(*draw, font, px, {middle.x - size.x / 2, middle.y - size.y / 2}, kCream, text.c_str());
+  if (!cosmetics) return;
+  career::DrawFlag(draw, record.flag, at(374, 231), 34 * k);
+  const auto account = rexglue_guide::live::Snapshot();
+  const auto& name = account.me.gamertag;
+  if (!account.signed_in || name.empty()) return;  // nothing to write on a plate
+  const auto* plate = career::Find(record.equipped[1]);
+  const auto* frame = career::Find(record.equipped[2]);
+  if (!plate || !frame) return;
+  const ImVec2 from = at(249, 273), to = at(415, 303);
+  draw->AddRectFilled(from, to, career::Rgb(plate->color), 7 * k);
+  draw->AddRect(from, to, career::Rgb(frame->accent), 7 * k, 0, 3.5f * k);
+  float name_px = 21 * k;
+  auto name_size = font->CalcTextSizeA(name_px, FLT_MAX, 0, name.c_str());
+  if (name_size.x > 154 * k) {
+    name_px *= 154 * k / name_size.x;
+    name_size = font->CalcTextSizeA(name_px, FLT_MAX, 0, name.c_str());
+  }
+  guide_lang::AddText(*draw, font, name_px, {(from.x + to.x - name_size.x) / 2, (from.y + to.y - name_size.y) / 2},
+                career::Rgb(plate->accent), name.c_str());
+}
+
+inline void DrawLobby(ImFont* font, bool cosmetics, bool lobby) {
+  const auto* view = ImGui::GetMainViewport();
+  const float s = view->WorkSize.y / 1080.f;
+  auto* draw = ImGui::GetBackgroundDrawList();
+  // The lobby's widgets exist a moment before it has slid into view.
+  static double since = -1;
+  const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+  if (!lobby) since = -1;
+  else if (since < 0) since = now;
+  if (lobby && now - since >= 1.0) TankSquare(draw, font, cosmetics);
+  Lobby({draw, font, s}, {view->WorkPos.x + 32 * s, view->WorkPos.y + 56 * s}, cosmetics);
+}
+
+// UNO's ticker: history facts scrolling left, with a feedback reminder about once a minute.
+inline void Ticker(const Painter& p, ImVec2 start, ImVec2 end, float scale, std::int64_t day) {
+  struct Item { std::string_view label, text; float start, label_width, end; };
+  static std::deque<Item> items;
+  static float distance = 0, tail = 0;
+  static double visible = 0, next_feedback = 60, last = -1;
+  static std::size_t next = 0;
+  static std::int64_t shown_day = -1;
+  if (end.x - start.x < 240 * scale) return;
+  if (shown_day != day) {
+    shown_day = day;
+    next = std::size_t(day) * 7;
+    items.clear();
+    distance = tail = 0;
+  }
+  // Timed by the system's clock: the overlay's own frame clock need not keep real time.
+  const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+  const double elapsed = now - last;
+  last = now;
+  if (elapsed > 0 && elapsed < 0.5) {
+    visible += elapsed;
+    distance += float(elapsed * 34);
+  }
+  constexpr float kSize = 11;
+  const float px = kSize * scale, y = start.y + (end.y - start.y - px) / 2;
+  constexpr std::string_view kTitle = "HEAVY WEAPON DAILY";
+  const float label_x = start.x + 9 * scale, clip = label_x + p.Width(kTitle, px) + 11 * scale;
+  const float width = (end.x - clip - 6 * scale) / scale;
+  while (!items.empty() && items.front().end < distance) items.pop_front();
+  while (tail < distance + width) {
+    std::string_view label = "FACT", text;
+    if (visible >= next_feedback) {
+      label = "FEEDBACK";
+      text = "Leave feedback on RecompLauncher or GitHub!";
+      next_feedback += 60;
+    } else {
+      // A step of 7 walks all 30 facts before any repeats.
+      text = kFacts[next % kFacts.size()];
+      next += 7;
+    }
+    const float label_width = p.Width(label, kSize), item_end = tail + label_width + 8 + p.Width(text, kSize);
+    items.push_back({label, text, tail, label_width, item_end});
+    tail = item_end + 42;
+  }
+  Panel(p.draw, start, end, 5 * scale);
+  p.Put(label_x, y, px, kGold, kTitle);
+  p.draw->AddLine({clip - 5 * scale, start.y + 4 * scale}, {clip - 5 * scale, end.y - 4 * scale}, IM_COL32(209, 154, 79, 105));
+  p.draw->PushClipRect({clip, start.y}, {end.x - 6 * scale, end.y}, true);
+  // Text is snapped to whole pixels, which makes slow scrolling judder: move what was drawn by the rest.
+  const auto slide = [&](float x, ImU32 color, std::string_view text) {
+    const int first = p.draw->VtxBuffer.Size;
+    p.Put(x, y, px, color, text);
+    const float rest = x - std::trunc(x);
+    for (int i = first; i < p.draw->VtxBuffer.Size; ++i) p.draw->VtxBuffer[i].pos.x += rest;
+  };
+  for (const auto& item : items) {
+    const float x = clip + (item.start - distance) * scale;
+    slide(x, kGold, item.label);
+    slide(x + (item.label_width + 8) * scale, kCream, item.text);
+  }
+  p.draw->PopClipRect();
+}
+
+// A challenge card with a progress bar, its bottom edge at `bottom`. Returns its top.
+inline float Challenge(const Painter& p, float left, float bottom, float width, float scale, const std::string& title,
+                       std::string_view objective, const char* note, std::int64_t done, std::int64_t target) {
+  const float pad = 7 * scale, gap = 3 * scale, title_px = 11 * scale, body_px = 10 * scale, wrap = width - 2 * pad;
+  const auto tall = [&](float px, std::string_view t) {
+    return p.font->CalcTextSizeA(px, FLT_MAX, wrap, t.data(), t.data() + t.size()).y;
+  };
+  const float height = 2 * pad + tall(title_px, title) + tall(body_px, objective) + tall(body_px, note) + body_px + 4 * gap;
+  const ImVec2 start{left, bottom - height};
+  Panel(p.draw, start, {left + width, bottom}, 5 * scale);
+  const float x = start.x + pad;
+  float y = start.y + pad;
+  const auto line = [&](float px, ImU32 color, std::string_view t) {
+    guide_lang::AddText(*p.draw, p.font, px, {x, y}, color, t.data(), t.data() + t.size(), wrap);
+    y += tall(px, t) + gap;
+  };
+  line(title_px, kGold, title);
+  line(body_px, kCream, objective);
+  line(body_px, kMuted, note);
+  y += gap;
+  target = std::max<std::int64_t>(target, 1);
+  done = std::clamp<std::int64_t>(done, 0, target);
+  const auto count = std::to_string(done) + "/" + std::to_string(target);
+  const float count_x = left + width - pad - p.Width(count, body_px);
+  const float bar_end = count_x - 6 * scale, bar_y = y + 3 * scale;
+  if (bar_end > x) {
+    p.draw->AddRectFilled({x, bar_y}, {bar_end, bar_y + 4 * scale}, IM_COL32(80, 48, 49, 255), 2 * scale);
+    if (done) p.draw->AddRectFilled({x, bar_y}, {x + (bar_end - x) * float(done) / float(target), bar_y + 4 * scale}, kGold, 2 * scale);
+  }
+  p.Put(count_x, y, body_px, kGold, count);
+  return start.y;
+}
+
+struct Parts { bool ticker, challenges, matches, credits; };
+inline void Draw(ImFont* font, float clock_width, const Parts& show) {
+  const auto* view = ImGui::GetMainViewport();
+  auto* draw = ImGui::GetBackgroundDrawList();
+  const float left = view->WorkPos.x, top = view->WorkPos.y;
+  const float right = left + view->WorkSize.x, bottom = top + view->WorkSize.y;
+  // The clock's scale, size and height, so the ticker lines up with it.
+  const float hud = std::clamp(view->WorkSize.y / 540.f, 0.3f, 4.f);
+  const Painter p{draw, font, hud};
+  const auto today = career::Now();
+  const float bar = 0.85f * hud;  // the clock's smaller scale
+  // Up to the clock, or to the screen's edge when both clock and FPS are hidden.
+  const float ticker_end = right - 16 * bar - (clock_width > 0 ? clock_width + 8 * bar : 0);
+  if (show.ticker) Ticker(p, {left + 16 * bar, top + 10 * bar}, {ticker_end, top + 10 * bar + 21 * bar}, bar, today.day);
+
+  // Information panel, laid out as in Full Auto (matches, welcome with the bug-report line, then the credits
+  // under a rule), but in the bottom-left corner.
+  const float viewport_scale = std::clamp(std::min(view->Size.y / 1080.f, view->Size.x / 1920.f), 0.25f, 3.f);
+  const float scale = 0.9f * 0.72f * 1.2f * 1.2f * 1.2f * viewport_scale;  // 10% under Full Auto's size
+  const float margin = 24 * viewport_scale, pad = 13 * scale, gap = 7 * scale, width = 426 * scale;
+  const float px = 18 * scale, wrap = width - 2 * pad;
+  ImFont* const regular = rexglue_guide::ui::Regular() ? rexglue_guide::ui::Regular() : font;
+  ImFont* const semibold = rexglue_guide::ui::Semibold() ? rexglue_guide::ui::Semibold() : font;
+  const auto account = rexglue_guide::GetOnlineActivity();
+  // Challenges and Active Matches follow the chosen language; the welcome, credits and ticker stay English.
+  using guide_lang::Trs;
+  const std::string matches = account.matches ? Trs("Active Matches: " + std::to_string(*account.matches))
+      : Trs("Active Matches: {}").substr(0, Trs("Active Matches: {}").find("{}")) +
+        Trs(account.signed_in ? "Unavailable" : "Not Signed In");
+  const std::string welcome = std::string(kWelcome) + " " + kIssueReportLine + (today.holiday() ? "\nHappy Holidays!" : "");
+  struct Line { std::string text; ImFont* font; ImU32 color; bool divider = false; };
+  std::vector<Line> lines;
+  if (show.matches) lines.push_back({matches, semibold, kGold});
+  if (show.credits) {
+    lines.push_back({welcome, regular, kCream});
+    lines.push_back({kCreator, semibold, kGold, true});
+    lines.push_back({kThanks, regular, kMuted});
+  }
+  const auto tall = [&](const Line& l) { return l.font->CalcTextSizeA(px, FLT_MAX, wrap, l.text.c_str()).y; };
+  float height = lines.empty() ? 0 : 2 * pad + gap * float(lines.size() - 1);
+  for (const auto& l : lines) height += tall(l);
+  const ImVec2 start{left + margin, bottom - margin - height}, end{left + margin + width, bottom - margin};
+  if (!lines.empty()) Panel(draw, start, end, 9 * scale);
+  float y = start.y + pad;
+  for (const auto& l : lines) {
+    if (l.divider) draw->AddLine({start.x + pad, y - gap / 2}, {end.x - pad, y - gap / 2}, IM_COL32(167, 112, 65, 130));
+    guide_lang::AddText(*draw, l.font, px, {start.x + pad, y}, l.color, l.text.c_str(), nullptr, wrap);
+    y += tall(l) + gap;
+  }
+
+  // Challenges above it: a running weekend challenge, then the season's.
+  if (!show.challenges) return;
+  const auto record = career::Store().Snapshot();
+  const float small = 0.9f * hud, card = 136 * small;  // the cards are 10% smaller too
+  float edge = lines.empty() ? end.y : start.y - gap;
+  const auto progress = [](const career::Goal& g, const career::Tally& t) {
+    return g.missions ? std::pair<std::int64_t, std::int64_t>{t.missions, g.missions}
+         : g.games ? std::pair<std::int64_t, std::int64_t>{t.games, g.games}
+                   : std::pair<std::int64_t, std::int64_t>{t.points, g.points};
+  };
+  if (today.weekend_window()) {
+    const auto& goal = career::WeekendGoal(today);
+    const bool current = record.weekend_id == today.weekend_id();
+    const auto [done, target] = progress(goal, current ? record.weekend : career::Tally{});
+    edge = Challenge(p, start.x, edge, card, small, Trs("Weekend Challenge"), Trs(goal.text),
+                     Trs(current && record.weekend_done ? "Complete" : "Live now, until midnight").c_str(), done, target) - 5 * hud;
+  }
+  {
+    const auto& goal = career::SeasonGoal(today);
+    const bool current = record.season_id == today.season_id();
+    const auto [done, target] = progress(goal, current ? record.season : career::Tally{});
+    // The goal reads "Winter: score ...": the season names the card.
+    const std::string whole = Trs(goal.text);
+    const auto english = goal.text.substr(0, goal.text.find(": "));
+    const auto colon = whole.find(':');
+    std::string objective(whole.substr(whole.find_first_not_of(": ", colon)));
+    if (!objective.empty()) objective[0] = char(std::toupper(static_cast<unsigned char>(objective[0])));
+    const auto title = Trs(std::string(english) + " Challenge " + std::to_string(today.season_id() / 4));
+    const float top = Challenge(p, start.x, edge, card, small, title, objective,
+              Trs(current && record.season_done ? "Reward unlocked" : "Unlock: Seasonal reward").c_str(), done, target);
+    // As UNO: pointing at the season's card says how long it runs.
+    if (!rexglue_guide::IsOpen() && ImGui::IsMouseHoveringRect({start.x, top}, {start.x + card, edge}, false)) {
+      static constexpr const char* kDates[]{"March 1 to May 31", "June 1 to August 31", "September 1 to November 30",
+                                            "December 1 to the end of February"};
+      const auto dates = Trs(kDates[std::size_t(today.season())]), reward = Trs("Unlock a seasonal reward.");
+      ImGui::PushFont(rexglue_guide::ui::Regular() ? rexglue_guide::ui::Regular() : font, 11 * small);
+      ImGui::SetTooltip("%s\n%s", dates.c_str(), reward.c_str());
+      ImGui::PopFont();
+    }
+  }
+}
+}  // namespace heavy_weapon::menu_overlay

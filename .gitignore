@@ -1,0 +1,6 @@
+Installed/
+runtime/
+*.exe
+*.dll
+*.zip
+*.xex
