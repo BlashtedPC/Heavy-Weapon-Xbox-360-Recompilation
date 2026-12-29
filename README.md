@@ -10,7 +10,7 @@
   Originally developed by PopCap Games, the Xbox Live Arcade version of Heavy Weapon: Atomic Tank (2007) returns as a native PC experience. Roll your tank across the battlefield and blast the Red Star war machine out of the sky.
 </p>
 
-<p align="center"><strong>This release is for Windows only.</strong></p>
+<p align="center"><strong>This release is for Windows only. Linux and Android will arrive in the future.</strong></p>
 
 ---
 
