@@ -1,5 +1,4 @@
 #include "hw_skins.h"
-#include "hw_career.h"
 
 #include <cmath>
 #include <algorithm>
@@ -37,12 +36,6 @@ void Put(Bytes& d, std::size_t at, std::uint32_t v) {
   for (int i = 0; i < 4; ++i) d[at + i] = static_cast<unsigned char>(v >> (24 - 8 * i));
 }
 
-// The hero tank's own pictures. Power-up colours in co-op keep their meaning.
-bool IsTankArt(std::string_view name) {
-  return name == "Images\\tank.png" || name == "Images\\gun.png" || name == "Images\\tankicon.png" ||
-         name == "Images\\Tank_Color\\tank_green.png" || name == "Images\\Tank_Color\\gun_green.png";
-}
-
 bool Encode(const unsigned char* pixels, int w, int h, Bytes& out) {
   out.clear();
   return stbi_write_png_to_func(
@@ -51,27 +44,6 @@ bool Encode(const unsigned char* pixels, int w, int h, Bytes& out) {
         to->insert(to->end(), static_cast<unsigned char*>(data), static_cast<unsigned char*>(data) + count);
       },
       &out, w, h, 4, pixels, w * 4) != 0;
-}
-
-// Camouflage over the tank's paintwork. Its wheels, tracks and outline (grey or nearly black) stay as they are,
-// and the shading of the paint shows through the pattern.
-bool Paint(const unsigned char* png, int size, const career::Camo& camo, Bytes& out) {
-  int w = 0, h = 0, n = 0;
-  auto* pixels = stbi_load_from_memory(png, size, &w, &h, &n, 4);
-  if (!pixels) return false;
-  for (std::size_t i = 0; i < std::size_t(w) * h; ++i) {
-    auto* p = pixels + i * 4;
-    const int high = std::max({p[0], p[1], p[2]}), low = std::min({p[0], p[1], p[2]});
-    if (!p[3] || high < 24 || (high - low) * 5 < high) continue;
-    // The animation frames sit side by side, 80 pixels apart, and share the pattern.
-    const auto color = career::CamoAt(camo, float(int(i % std::size_t(w)) % 80), float(i / std::size_t(w)));
-    const float shade = std::clamp(high / 140.f, .2f, 1.5f);
-    for (int c = 0; c < 3; ++c)
-      p[c] = static_cast<unsigned char>(std::min(255.f, float((color >> (16 - 8 * c)) & 0xFF) * shade));
-  }
-  const bool ok = Encode(pixels, w, h, out);
-  stbi_image_free(pixels);
-  return ok;
 }
 
 // Lower case with forward slashes, the way mod files and resource names are matched.
@@ -345,7 +317,7 @@ bool AddCredits(Bytes& xml) {
   return true;
 }
 
-bool Rebuild(Bytes& d, const career::Cosmetic* skin, bool mute, const Mods& mods, std::string_view prompts) {
+bool Rebuild(Bytes& d, bool mute, const Mods& mods, std::string_view prompts) {
   if (d.size() < 16 || std::memcmp(d.data(), "XPR2", 4) || Big(d, 8) != 0) return false;
   const std::uint32_t count = Big(d, 12);
   if (count > 100000 || 16 + std::size_t(count) * 16 > d.size()) return false;
@@ -383,10 +355,6 @@ bool Rebuild(Bytes& d, const career::Cosmetic* skin, bool mute, const Mods& mods
     } else if (const auto prompt = Prompt(name, prompts.substr(0, prompts.find('|'))); !prompt.empty()) {
       Bytes png;
       if (Fit(prompt, d.data() + at, int(size), png)) replace(png);
-    } else if (skin && IsTankArt(name)) {
-      Bytes png;
-      if (!Paint(d.data() + at, int(size), *career::CamoOf(skin->id), png)) return false;
-      replace(png);
     }
   }
   if (changed) Put(d, 4, std::uint32_t(d.size() - 12));
@@ -401,16 +369,14 @@ bool Copy(const fs::path& from, const fs::path& to) {
 }
 }  // namespace
 
-fs::path Prepare(const fs::path& game, const fs::path& cache, std::string_view tank_id, bool mute, const fs::path& mod_folder,
+fs::path Prepare(const fs::path& game, const fs::path& cache, bool mute, const fs::path& mod_folder,
                  std::string_view prompts) {
   try {
-    const auto* skin = career::Find(tank_id);
-    if (skin && !career::CamoOf(skin->id)) skin = nullptr;
     std::string signature;
     const auto mods = FindMods(mod_folder, game, signature);
     const auto whole = std::ranges::find_if(mods, [](const auto& m) { return m.first.ends_with("resources.xpr"); });
     const auto source = whole != mods.end() ? whole->second : game / "resources" / "resources.xpr";
-    const std::string key = std::string(skin ? skin->id : "tank.standard") + (mute ? "-music-" : "-") + std::string(prompts) + "-camo8 " +
+    const std::string key = std::string(mute ? "music-" : "-") + std::string(prompts) + "-plain1 " +
                             std::to_string(fs::file_size(source)) + " " + std::to_string(std::hash<std::string>{}(signature));
     const auto folder = cache / "overlay";
     const auto stamp = cache / "overlay-made-for.txt";
@@ -426,7 +392,7 @@ fs::path Prepare(const fs::path& game, const fs::path& cache, std::string_view t
       if (fs::exists(game / rex::string::to_path(name)) && !Copy(file, folder / rex::string::to_path(name))) return {};
     std::ifstream in(source, std::ios::binary);
     Bytes data{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
-    if (Rebuild(data, skin, mute, mods, prompts)) {
+    if (Rebuild(data, mute, mods, prompts)) {
       fs::create_directories(folder / "resources");
       std::ofstream out(folder / "resources" / "resources.xpr", std::ios::binary | std::ios::trunc);
       out.write(reinterpret_cast<const char*>(data.data()), std::streamsize(data.size()));

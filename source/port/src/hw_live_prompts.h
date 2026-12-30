@@ -143,6 +143,12 @@ inline std::string PadFamily(SDL_Gamepad* pad) {
   }
 }
 
+// The controller the game reads has something held. Some controllers reach the game without SDL
+// (XInput), so this is noted as well as what SDL shows. The keyboard also appears as a controller, so a
+// key held down counts as the keyboard.
+inline bool pad_read = false;
+inline void Pad(bool held) { pad_read = held; }
+
 // Once per controller or key read.
 inline void Follow(std::uint8_t* base, rex::hid::IInputSystem* input) {
   if (!state.on || !input) return;
@@ -150,7 +156,10 @@ inline void Follow(std::uint8_t* base, rex::hid::IInputSystem* input) {
   const auto pointer = input->GetPointer();
   const bool moved = pointer.has_position && x >= 0 && (pointer.x != x || pointer.y != y);
   if (pointer.has_position) x = pointer.x, y = pointer.y;
-  if (moved || input->IsAnyKeyDown() || input->IsAnyButtonDown()) state.wanted = "keyboard";
+  const bool typing = input->IsAnyKeyDown() || input->IsAnyButtonDown();
+  static std::chrono::steady_clock::time_point typed{};
+  if (typing) typed = std::chrono::steady_clock::now();
+  if (moved || typing) state.wanted = "keyboard";
   int count = 0;
   if (auto* ids = SDL_GetGamepads(&count)) {
     for (int i = 0; i < count; ++i) {
@@ -163,6 +172,8 @@ inline void Follow(std::uint8_t* base, rex::hid::IInputSystem* input) {
     }
     SDL_free(ids);
   }
+  if (pad_read && std::chrono::steady_clock::now() - typed > std::chrono::milliseconds(500) && state.wanted == "keyboard")
+    state.wanted = "xbox";
   if (state.wanted != state.shown) Draw(base);
 }
 }  // namespace heavy_weapon::live_prompts

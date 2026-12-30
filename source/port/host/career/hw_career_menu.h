@@ -1,5 +1,6 @@
 #pragma once
 // The Guide's Progression, Cosmetics and Custom Music pages.
+#include "hw_art.h"
 #include "hw_career.h"
 #include "hw_country_flags.h"
 #include "hw_music.h"
@@ -14,38 +15,14 @@ namespace heavy_weapon::career {
 using Menu = rexglue_guide::Menu;
 
 inline ImU32 Rgb(std::uint32_t c) { return IM_COL32(c >> 16 & 255, c >> 8 & 255, c & 255, 255); }
-inline ImU32 TankColor(const Cosmetic& c) {
-  float r, g, b;
-  ImGui::ColorConvertHSVtoRGB(std::fmod(82 + c.hue + 720, 360.f) / 360, std::min(1.f, 0.75f * c.saturation),
-                              std::min(1.f, 0.55f * c.value), r, g, b);
-  return ImGui::ColorConvertFloat4ToU32({r, g, b, 1});
-}
-
-// A swatch of the cosmetic: a little tank, or the plate and frame colours.
+// The cosmetic itself, small: the plate, or the frame around an empty square.
 inline Menu::PreviewPainter Swatch(const Cosmetic& c) {
   return [&c](rexglue_guide::ui::Textures&, ImDrawList& draw, float x, float y, float size, bool) {
-    if (c.slot == Slot::kTank) {
-      const auto paint = TankColor(c);
-      draw.AddRectFilled({x + size * .08f, y + size * .62f}, {x + size * .92f, y + size * .82f}, IM_COL32(40, 40, 40, 255), size * .1f);
-      draw.AddRectFilled({x + size * .14f, y + size * .44f}, {x + size * .86f, y + size * .66f}, paint, size * .06f);
-      draw.AddCircleFilled({x + size * .46f, y + size * .44f}, size * .17f, paint);
-      draw.AddLine({x + size * .5f, y + size * .38f}, {x + size * .82f, y + size * .14f}, paint, size * .07f);
-      if (const auto* camo = CamoOf(c.id)) {  // the pattern, over hull and turret
-        constexpr int kAcross = 18;
-        const float cell = size * .72f / kAcross;
-        for (int row = 0; row < 10; ++row)
-          for (int column = 0; column < kAcross; ++column) {
-            const float left = x + size * .14f + column * cell, top = y + size * .29f + row * cell;
-            const bool hull = top >= y + size * .44f && top + cell <= y + size * .66f + 1;
-            const float dx = left + cell / 2 - (x + size * .46f), dy = top + cell / 2 - (y + size * .44f);
-            if (hull || (dy < 0 && dx * dx + dy * dy < size * size * .026f))
-              draw.AddRectFilled({left, top}, {left + cell, top + cell}, Rgb(CamoAt(*camo, column * 3.f, row * 3.f)));
-          }
-      }
-    } else {
-      draw.AddRectFilled({x + size * .06f, y + size * .22f}, {x + size * .94f, y + size * .78f}, Rgb(c.color), size * .08f);
-      draw.AddRect({x + size * .06f, y + size * .22f}, {x + size * .94f, y + size * .78f}, Rgb(c.accent), size * .08f, 0, size * .07f);
-    }
+    if (c.slot == Slot::kNameplate)
+      art::Plate(&draw, {x, y + size * .28f}, {x + size, y + size * .72f}, c.id, c.color, c.accent);
+    else
+      art::Frame(&draw, {x + size * .04f, y + size * .04f}, {x + size * .96f, y + size * .96f}, size * .14f, c.id,
+                 c.color, c.accent);
   };
 }
 
@@ -95,7 +72,7 @@ inline void DrawProgression(Menu& menu) {
   menu.Header("Daily Play Streak");
   menu.Button("Current streak", {.detail = std::to_string(r.streak) + " days", .disabled = true});
   menu.Button("Best streak", {.detail = std::to_string(r.best_streak) + " days", .disabled = true});
-  menu.Text("7 days earns a nameplate, 30 days a tank skin.", Menu::Tone::kDim);
+  menu.Text("7 days earns a nameplate, 30 days a frame.", Menu::Tone::kDim);
   const auto achievements = rexglue_guide::GetAchievementProgress();
   if (achievements.total)
     menu.Progress("Achievements", float(achievements.unlocked) / float(achievements.total),
@@ -109,9 +86,9 @@ inline void DrawProgression(Menu& menu) {
 
 inline void DrawCosmetics(Menu& menu) {
   static int tab = 0;
-  menu.Tabs("Cosmetics", &tab, {"Tank Skins", "Nameplates", "Frames", "Flag"});
+  menu.Tabs("Cosmetics", &tab, {"Nameplates", "Frames", "Flag"});
   const auto r = Store().Snapshot();
-  if (tab == 3) {
+  if (tab == 2) {
     std::vector<std::string> names{"None"};
     for (const auto name : kCountryFlagNames) names.emplace_back(name);
     int flag = r.flag;
@@ -125,14 +102,13 @@ inline void DrawCosmetics(Menu& menu) {
     return;
   }
   for (const auto& c : kCosmetics) {
-    if (int(c.slot) != tab) continue;
+    if (int(c.slot) != tab + 1) continue;
     const bool owned = Store().Owns(c.id), equipped = r.equipped[std::size_t(c.slot)] == c.id;
     if (menu.Button(c.name, {.detail = equipped ? "Equipped" : owned ? "" : "Locked", .sub = std::string(c.how),
                              .disabled = !owned, .preview = Swatch(c)}))
       Store().Equip(c.id);
   }
-  if (tab == 0) menu.Text("A tank skin is painted on the next time Heavy Weapon starts.", Menu::Tone::kDim);
-  else menu.Text("Shown on your main menu and to others in online lobbies.", Menu::Tone::kDim);
+  menu.Text("Shown next to your name in online lobbies.", Menu::Tone::kDim);
 }
 
 inline void DrawMusic(Menu& menu, const bool stock_muted) {

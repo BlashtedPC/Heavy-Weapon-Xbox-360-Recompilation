@@ -45,7 +45,7 @@ class HudSettings final : public rex::SettingOwner {
   HudSettings() : SettingOwner("heavy_weapon") {}
   REX_SETTING(bool, discord_rich_presence, true, "Show what you are doing in Heavy Weapon on Discord; Streamer Mode hides it");
   REX_SETTING(bool, show_fps, true, "Show FPS next to the local clock");
-  REX_SETTING(bool, show_cosmetics, true, "Show tank skins, nameplates and lobby frames");
+  REX_SETTING(bool, show_cosmetics, true, "Show nameplates, lobby frames and flags");
   REX_SETTING(bool, menu_extras, true, "Show the challenges, information panel and ticker on the main menu");
   REX_SETTING(bool, show_clock, true, "Show the local clock");
   REX_SETTING(bool, show_ticker, true, "Show Heavy Weapon Daily on the main menu");
@@ -60,6 +60,7 @@ class HudSettings final : public rex::SettingOwner {
 HudSettings hud_settings;
 std::unique_ptr<playtime::Tracker> local_playtime;
 ImFont* hud_font = nullptr;
+bool main_menu_loaded = false;
 
 // Clock and panel presentation come from the UNO HUD, carried forward by the
 // shared 0.15 compatibility port. The ticker belongs to the individual title.
@@ -153,21 +154,19 @@ class Follow {
       // so nothing of ours shows until it has been up a moment.
       if (!s.menu) menu_up_ = -1;
       else if (menu_up_ < 0) menu_up_ = now;
-      menu_ready_ = menu_up_ >= 0 && now - menu_up_ >= kMenuSettle;
-      loaded_ |= menu_ready_;
+      loaded_ |= menu_up_ >= 0 && now - menu_up_ >= kMenuSettle;
       state_ = s;
       feedback::Enabled() = hud_settings.controller_effects.Get();
       feedback::Update(s.playing, hit, now < raid_until_);
     }
     return state_;
   }
-  bool menu_ready() const { return menu_ready_; }  // the main menu has finished loading
-  bool loaded() const { return loaded_; }          // ...at least once since the game started
+  bool loaded() const { return loaded_; }  // the main menu has finished loading, once since the game started
 
  private:
   static constexpr double kMenuSettle = 1.5;  // seconds
   double menu_up_ = -1;
-  bool menu_ready_ = false, loaded_ = false;
+  bool loaded_ = false;
   signals::State state_;
   double next_ = 0, raid_until_ = 0, counted_until_ = 0;
   bool complete_ = false, scored_ = false;
@@ -207,6 +206,9 @@ class HudDialog final : public rex::ui::DialogBase {
     }
     // Nothing over the startup logos and intro.
     if (clock_.empty() || !follow_.loaded()) return true;
+    main_menu_loaded = true;
+    // Read every frame: the extras must change screens with the game, not a quarter second later.
+    const auto screen = running ? signals::Read() : signals::State{};
 
     const bool show_fps = hud_settings.show_fps.Get();
     if (show_fps) {
@@ -240,14 +242,12 @@ class HudDialog final : public rex::ui::DialogBase {
                       viewport->WorkPos.y + 10 * scale};
     const float width = *label ? font->CalcTextSizeA(size, FLT_MAX, 0, label).x + 18 * scale : 0;
     if (width + 32 * scale > viewport->WorkSize.x) return true;
-    if (doing.menu && !follow_.menu_ready()) {
-      // still coming in
-    } else if (doing.menu && hud_settings.menu_extras.Get()) {
+    if (screen.front && hud_settings.menu_extras.Get()) {
       menu_overlay::Draw(font, width, {.ticker = hud_settings.show_ticker.Get(),
           .challenges = hud_settings.show_challenges.Get(), .matches = hud_settings.show_active_matches.Get(),
-          .credits = hud_settings.show_credits.Get()});
-    } else if (doing.known && !doing.menu && !doing.playing)
-      menu_overlay::DrawLobby(font, hud_settings.show_cosmetics.Get(), doing.lobby);
+          .credits = hud_settings.show_credits.Get(), .back_bar = screen.back_bar});
+    } else if (screen.known && !screen.front && !screen.playing)
+      menu_overlay::DrawLobby(font, hud_settings.show_cosmetics.Get(), screen.seats);
     if (!*label) return true;
     const ImVec2 start{edge.x - width, edge.y};
     const ImVec2 end{edge.x, edge.y + size + 8 * scale};
@@ -278,6 +278,7 @@ std::unique_ptr<rex::ui::IDialog> CreateHud(rex::ui::IUISystem& ui) {
 }
 }  // namespace
 
+bool MainMenuLoaded() { return main_menu_loaded; }
 void StartPlaytime(const std::filesystem::path& user_root) {
   local_playtime.reset();
   if (!user_root.empty() && user_root.is_absolute())

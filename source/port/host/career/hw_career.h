@@ -27,112 +27,52 @@ enum class Slot { kTank, kNameplate, kFrame };
 struct Cosmetic {
   std::string_view id, name, how;
   Slot slot;
-  float hue;         // tank: degrees added to the paint's hue
-  float saturation;  // tank: multiplies the paint's saturation
-  float value;       // tank: multiplies brightness
   std::uint32_t color, accent;  // nameplates and frames, 0xRRGGBB
 };
-// Each tank skin is its own camouflage: woodland blotches, digital squares, tiger stripes or angular splinters,
-// in four colours.
-enum class Pattern { kWoodland, kDigital, kTiger, kSplinter };
-struct Camo {
-  std::string_view id;
-  Pattern pattern;
-  std::uint32_t colors[4];
-};
-inline constexpr std::array kCamos{
-    Camo{"tank.founder", Pattern::kWoodland, {0xB07A3A, 0x6B4420, 0xD9A860, 0x332012}},
-    Camo{"tank.streak", Pattern::kSplinter, {0x6C737B, 0x3D434B, 0x9AA2AA, 0x202327}},
-    Camo{"tank.weekend", Pattern::kTiger, {0x8A4FC0, 0x231235, 0xB77AE0, 0x231235}},
-    Camo{"tank.spring", Pattern::kDigital, {0x4FA36C, 0x2C6B8F, 0xA5D88F, 0x234A3A}},
-    Camo{"tank.summer", Pattern::kDigital, {0xD2B57C, 0xA8864F, 0xEAD7A6, 0x7A5C35}},
-    Camo{"tank.fall", Pattern::kWoodland, {0xB4501F, 0x6E2E16, 0xD99030, 0x3A2416}},
-    Camo{"tank.winter", Pattern::kSplinter, {0xE8EEF2, 0x9FB2C4, 0xFFFFFF, 0x55697C}},
-    Camo{"tank.holiday", Pattern::kTiger, {0xD6252B, 0xF4F4F4, 0xB0151C, 0xF4F4F4}},
-    Camo{"tank.master", Pattern::kSplinter, {0x7FE3EE, 0x2F8FB8, 0xE8FDFF, 0x1B4F73}}};
-inline const Camo* CamoOf(std::string_view id) {
-  for (const auto& camo : kCamos)
-    if (camo.id == id) return &camo;
-  return nullptr;
-}
-// The colour of the pattern at a pixel of the tank's picture.
-inline std::uint32_t CamoAt(const Camo& camo, float x, float y) {
-  const auto hash = [](int ix, int iy) {
-    std::uint32_t h = std::uint32_t(ix) * 374761393u + std::uint32_t(iy) * 668265263u;
-    h = (h ^ (h >> 13)) * 1274126177u;
-    return float((h ^ (h >> 16)) & 0xFFFF) / 65535.f;
-  };
-  const auto noise = [&](float u, float v) {
-    const float fu = std::floor(u), fv = std::floor(v);
-    const int iu = int(fu), iv = int(fv);
-    float a = u - fu, b = v - fv;
-    a = a * a * (3 - 2 * a);
-    b = b * b * (3 - 2 * b);
-    const float top = hash(iu, iv) + (hash(iu + 1, iv) - hash(iu, iv)) * a;
-    const float bottom = hash(iu, iv + 1) + (hash(iu + 1, iv + 1) - hash(iu, iv + 1)) * a;
-    return top + (bottom - top) * b;
-  };
-  float n = 0;
-  switch (camo.pattern) {
-    case Pattern::kWoodland: n = noise(x / 8, y / 6); break;
-    case Pattern::kDigital: n = noise(std::floor(x / 3) * 3 / 9, std::floor(y / 3) * 3 / 7); break;
-    case Pattern::kTiger: n = std::fmod((x + y * 1.4f) / 17 + noise(x / 9, y / 9) * .8f, 1.f); break;
-    case Pattern::kSplinter: {
-      const float u = (x + y * .9f) / 11, v = (y - x * .5f) / 9;
-      n = hash(int(std::floor(u)), int(std::floor(v)));
-      break;
-    }
-  }
-  return camo.colors[n < .34f ? 0 : n < .52f ? 1 : n < .72f ? 2 : 3];
-}
-
 // The first of each slot is what everyone starts with.
 inline constexpr std::array kCosmetics{
-    Cosmetic{"tank.standard", "Standard Issue", "Yours from the start", Slot::kTank, 0, 1, 1, 0, 0},
-    Cosmetic{"tank.founder", "Founder's Bronze", "Play before January 1, 2027", Slot::kTank, -52, 1.15f, 1.45f, 0, 0},
-    Cosmetic{"tank.streak", "Iron Habit", "Play 30 days in a row", Slot::kTank, 0, 0.08f, 0.8f, 0, 0},
-    Cosmetic{"tank.weekend", "Weekend Warpaint", "Finish 4 weekend challenges", Slot::kTank, 150, 1.15f, 1, 0, 0},
-    Cosmetic{"tank.spring", "Spring Thaw", "Finish the spring challenge", Slot::kTank, 215, 0.8f, 1.15f, 0, 0},
-    Cosmetic{"tank.summer", "Desert Sun", "Finish the summer challenge", Slot::kTank, -37, 0.75f, 1.7f, 0, 0},
-    Cosmetic{"tank.fall", "Autumn Rust", "Finish the fall challenge", Slot::kTank, -67, 1.2f, 1.1f, 0, 0},
-    Cosmetic{"tank.winter", "Winter Camo", "Finish the winter challenge", Slot::kTank, 95, 0.35f, 1.35f, 0, 0},
-    Cosmetic{"tank.holiday", "Candy Cane", "Play between Thanksgiving and December 25", Slot::kTank, -87, 1.3f, 1.35f, 0, 0},
-    Cosmetic{"tank.master", "Diamond", "Master Prestige", Slot::kTank, 80, 0.55f, 1.5f, 0, 0},
+    Cosmetic{"plate.recruit", "Recruit", "Yours from the start", Slot::kNameplate, 0x39492B, 0xB9C99A},
+    Cosmetic{"plate.founder", "Founder", "Play before January 1, 2027", Slot::kNameplate, 0x5A3A14, 0xE0A959},
+    Cosmetic{"plate.streak", "Seven Days Straight", "Play 7 days in a row", Slot::kNameplate, 0x20354F, 0x7FB4F0},
+    Cosmetic{"plate.weekend", "Weekend Gunner", "Finish a weekend challenge", Slot::kNameplate, 0x3B1F4F, 0xD79BF2},
+    Cosmetic{"plate.holiday", "Holiday Cheer", "Play between Thanksgiving and December 25", Slot::kNameplate, 0x5B1417, 0x8FE08A},
+    Cosmetic{"plate.newyear", "New Year", "Play from January 1 to 3", Slot::kNameplate, 0x1B1B3A, 0xF5D76E},
+    Cosmetic{"plate.valentine", "Valentine", "Play from February 10 to 14", Slot::kNameplate, 0x6B1838, 0xFFB3C7},
+    Cosmetic{"plate.spring", "Lucky Shot", "Play from March 15 to 17", Slot::kNameplate, 0x14502A, 0xB6F09C},
+    Cosmetic{"plate.fourth", "Fireworks", "Play from July 1 to 7", Slot::kNameplate, 0x1A2C66, 0xFF8A8A},
+    Cosmetic{"plate.halloween", "Night Raid", "Play from October 25 to 31", Slot::kNameplate, 0x1E1024, 0xFF8C1A},
+    Cosmetic{"plate.prestige1", "Prestige I", "Reach Prestige 1", Slot::kNameplate, 0x4A4A4A, 0xEDEDED},
+    Cosmetic{"plate.prestige2", "Prestige II", "Reach Prestige 2", Slot::kNameplate, 0x274B2A, 0x8CE08F},
+    Cosmetic{"plate.prestige3", "Prestige III", "Reach Prestige 3", Slot::kNameplate, 0x1E4A52, 0x7FE3EE},
+    Cosmetic{"plate.prestige4", "Prestige IV", "Reach Prestige 4", Slot::kNameplate, 0x1D2F66, 0x8FA8FF},
+    Cosmetic{"plate.prestige5", "Prestige V", "Reach Prestige 5", Slot::kNameplate, 0x431E66, 0xC99BFF},
+    Cosmetic{"plate.prestige6", "Prestige VI", "Reach Prestige 6", Slot::kNameplate, 0x661E4A, 0xFF9BD1},
+    Cosmetic{"plate.prestige7", "Prestige VII", "Reach Prestige 7", Slot::kNameplate, 0x6B1F1F, 0xFF9C8C},
+    Cosmetic{"plate.prestige8", "Prestige VIII", "Reach Prestige 8", Slot::kNameplate, 0x6E3B0E, 0xFFBE73},
+    Cosmetic{"plate.prestige9", "Prestige IX", "Reach Prestige 9", Slot::kNameplate, 0x665A10, 0xFFE873},
+    Cosmetic{"plate.prestige10", "Prestige X", "Reach Prestige 10", Slot::kNameplate, 0x101010, 0xFFD700},
+    Cosmetic{"plate.master", "Diamond", "Master Prestige", Slot::kNameplate, 0x13333F, 0xD8FAFF},
 
-    Cosmetic{"plate.recruit", "Recruit", "Yours from the start", Slot::kNameplate, 0, 1, 1, 0x39492B, 0xB9C99A},
-    Cosmetic{"plate.founder", "Founder", "Play before January 1, 2027", Slot::kNameplate, 0, 1, 1, 0x5A3A14, 0xE0A959},
-    Cosmetic{"plate.streak", "Seven Days Straight", "Play 7 days in a row", Slot::kNameplate, 0, 1, 1, 0x20354F, 0x7FB4F0},
-    Cosmetic{"plate.weekend", "Weekend Gunner", "Finish a weekend challenge", Slot::kNameplate, 0, 1, 1, 0x3B1F4F, 0xD79BF2},
-    Cosmetic{"plate.holiday", "Holiday Cheer", "Play between Thanksgiving and December 25", Slot::kNameplate, 0, 1, 1, 0x5B1417, 0x8FE08A},
-    Cosmetic{"plate.newyear", "New Year", "Play from January 1 to 3", Slot::kNameplate, 0, 1, 1, 0x1B1B3A, 0xF5D76E},
-    Cosmetic{"plate.valentine", "Valentine", "Play from February 10 to 14", Slot::kNameplate, 0, 1, 1, 0x6B1838, 0xFFB3C7},
-    Cosmetic{"plate.spring", "Lucky Shot", "Play from March 15 to 17", Slot::kNameplate, 0, 1, 1, 0x14502A, 0xB6F09C},
-    Cosmetic{"plate.fourth", "Fireworks", "Play from July 1 to 7", Slot::kNameplate, 0, 1, 1, 0x1A2C66, 0xFF8A8A},
-    Cosmetic{"plate.halloween", "Night Raid", "Play from October 25 to 31", Slot::kNameplate, 0, 1, 1, 0x1E1024, 0xFF8C1A},
-    Cosmetic{"plate.prestige1", "Prestige I", "Reach Prestige 1", Slot::kNameplate, 0, 1, 1, 0x4A4A4A, 0xEDEDED},
-    Cosmetic{"plate.prestige2", "Prestige II", "Reach Prestige 2", Slot::kNameplate, 0, 1, 1, 0x274B2A, 0x8CE08F},
-    Cosmetic{"plate.prestige3", "Prestige III", "Reach Prestige 3", Slot::kNameplate, 0, 1, 1, 0x1E4A52, 0x7FE3EE},
-    Cosmetic{"plate.prestige4", "Prestige IV", "Reach Prestige 4", Slot::kNameplate, 0, 1, 1, 0x1D2F66, 0x8FA8FF},
-    Cosmetic{"plate.prestige5", "Prestige V", "Reach Prestige 5", Slot::kNameplate, 0, 1, 1, 0x431E66, 0xC99BFF},
-    Cosmetic{"plate.prestige6", "Prestige VI", "Reach Prestige 6", Slot::kNameplate, 0, 1, 1, 0x661E4A, 0xFF9BD1},
-    Cosmetic{"plate.prestige7", "Prestige VII", "Reach Prestige 7", Slot::kNameplate, 0, 1, 1, 0x6B1F1F, 0xFF9C8C},
-    Cosmetic{"plate.prestige8", "Prestige VIII", "Reach Prestige 8", Slot::kNameplate, 0, 1, 1, 0x6E3B0E, 0xFFBE73},
-    Cosmetic{"plate.prestige9", "Prestige IX", "Reach Prestige 9", Slot::kNameplate, 0, 1, 1, 0x665A10, 0xFFE873},
-    Cosmetic{"plate.prestige10", "Prestige X", "Reach Prestige 10", Slot::kNameplate, 0, 1, 1, 0x101010, 0xFFD700},
-    Cosmetic{"plate.master", "Diamond", "Master Prestige", Slot::kNameplate, 0, 1, 1, 0x13333F, 0xD8FAFF},
-
-    Cosmetic{"frame.standard", "Steel", "Yours from the start", Slot::kFrame, 0, 1, 1, 0x6E747C, 0xB8BEC6},
-    Cosmetic{"frame.founder", "Founder", "Play before January 1, 2027", Slot::kFrame, 0, 1, 1, 0x8C5A20, 0xF0C070},
-    Cosmetic{"frame.prestige1", "Prestige I", "Reach Prestige 1", Slot::kFrame, 0, 1, 1, 0x4A4A4A, 0xEDEDED},
-    Cosmetic{"frame.prestige2", "Prestige II", "Reach Prestige 2", Slot::kFrame, 0, 1, 1, 0x274B2A, 0x8CE08F},
-    Cosmetic{"frame.prestige3", "Prestige III", "Reach Prestige 3", Slot::kFrame, 0, 1, 1, 0x1E4A52, 0x7FE3EE},
-    Cosmetic{"frame.prestige4", "Prestige IV", "Reach Prestige 4", Slot::kFrame, 0, 1, 1, 0x1D2F66, 0x8FA8FF},
-    Cosmetic{"frame.prestige5", "Prestige V", "Reach Prestige 5", Slot::kFrame, 0, 1, 1, 0x431E66, 0xC99BFF},
-    Cosmetic{"frame.prestige6", "Prestige VI", "Reach Prestige 6", Slot::kFrame, 0, 1, 1, 0x661E4A, 0xFF9BD1},
-    Cosmetic{"frame.prestige7", "Prestige VII", "Reach Prestige 7", Slot::kFrame, 0, 1, 1, 0x6B1F1F, 0xFF9C8C},
-    Cosmetic{"frame.prestige8", "Prestige VIII", "Reach Prestige 8", Slot::kFrame, 0, 1, 1, 0x6E3B0E, 0xFFBE73},
-    Cosmetic{"frame.prestige9", "Prestige IX", "Reach Prestige 9", Slot::kFrame, 0, 1, 1, 0x665A10, 0xFFE873},
-    Cosmetic{"frame.prestige10", "Prestige X", "Reach Prestige 10", Slot::kFrame, 0, 1, 1, 0x101010, 0xFFD700},
+    Cosmetic{"frame.standard", "Steel", "Yours from the start", Slot::kFrame, 0x6E747C, 0xB8BEC6},
+    Cosmetic{"frame.founder", "Founder", "Play before January 1, 2027", Slot::kFrame, 0x8C5A20, 0xF0C070},
+    Cosmetic{"frame.prestige1", "Prestige I", "Reach Prestige 1", Slot::kFrame, 0x4A4A4A, 0xEDEDED},
+    Cosmetic{"frame.prestige2", "Prestige II", "Reach Prestige 2", Slot::kFrame, 0x274B2A, 0x8CE08F},
+    Cosmetic{"frame.prestige3", "Prestige III", "Reach Prestige 3", Slot::kFrame, 0x1E4A52, 0x7FE3EE},
+    Cosmetic{"frame.prestige4", "Prestige IV", "Reach Prestige 4", Slot::kFrame, 0x1D2F66, 0x8FA8FF},
+    Cosmetic{"frame.prestige5", "Prestige V", "Reach Prestige 5", Slot::kFrame, 0x431E66, 0xC99BFF},
+    Cosmetic{"frame.prestige6", "Prestige VI", "Reach Prestige 6", Slot::kFrame, 0x661E4A, 0xFF9BD1},
+    Cosmetic{"frame.prestige7", "Prestige VII", "Reach Prestige 7", Slot::kFrame, 0x6B1F1F, 0xFF9C8C},
+    Cosmetic{"frame.prestige8", "Prestige VIII", "Reach Prestige 8", Slot::kFrame, 0x6E3B0E, 0xFFBE73},
+    Cosmetic{"frame.prestige9", "Prestige IX", "Reach Prestige 9", Slot::kFrame, 0x665A10, 0xFFE873},
+    Cosmetic{"frame.prestige10", "Prestige X", "Reach Prestige 10", Slot::kFrame, 0x101010, 0xFFD700},
+    Cosmetic{"frame.streak", "Iron Habit", "Play 30 days in a row", Slot::kFrame, 0x3D434B, 0x9AA2AA},
+    Cosmetic{"frame.weekend", "Weekend Warpaint", "Finish 4 weekend challenges", Slot::kFrame, 0x231235, 0xB77AE0},
+    Cosmetic{"frame.spring", "Spring Thaw", "Finish the spring challenge", Slot::kFrame, 0x234A3A, 0xA5D88F},
+    Cosmetic{"frame.summer", "Desert Sun", "Finish the summer challenge", Slot::kFrame, 0x7A5C35, 0xEAD7A6},
+    Cosmetic{"frame.fall", "Autumn Rust", "Finish the fall challenge", Slot::kFrame, 0x3A2416, 0xD99030},
+    Cosmetic{"frame.winter", "Winter Camo", "Finish the winter challenge", Slot::kFrame, 0x2E4A66, 0xE8EEF2},
+    Cosmetic{"frame.holiday", "Candy Cane", "Play between Thanksgiving and December 25", Slot::kFrame, 0x7A1418, 0xF4F4F4},
+    Cosmetic{"frame.master", "Diamond", "Master Prestige", Slot::kFrame, 0x13333F, 0xD8FAFF},
 };
 
 // Its place among its own kind, which is what other players are sent. Add new ones at the end of a kind.
@@ -209,7 +149,7 @@ struct Record {
   int weekends_finished = 0;
   int flag = 0;  // 1-based place in kCountryFlagNames, 0 for none
   std::set<std::string> owned;
-  std::array<std::string, 3> equipped{"tank.standard", "plate.recruit", "frame.standard"};
+  std::array<std::string, 3> equipped{"", "plate.recruit", "frame.standard"};
 };
 
 struct Today {
@@ -278,8 +218,11 @@ class Career {
       r_.season_done = j.value("season_done", false);
       r_.weekends_finished = j.value("weekends_finished", 0);
       r_.flag = std::clamp(j.value("flag", 0), 0, 254);
-      for (const auto& id : j.value("owned", std::vector<std::string>{}))
+      for (auto id : j.value("owned", std::vector<std::string>{})) {
+        // Tank skins were removed: one already earned is kept as the frame of the same name.
+        if (id.starts_with("tank.")) id = "frame." + id.substr(5);
         if (Find(id)) r_.owned.insert(id);
+      }
       const auto equipped = j.value("equipped", std::vector<std::string>{});
       for (std::size_t i = 0; i < 3 && i < equipped.size(); ++i)
         if (const auto* c = Find(equipped[i]); c && std::size_t(c->slot) == i) r_.equipped[i] = equipped[i];
@@ -326,11 +269,11 @@ class Career {
       r_.best_streak = std::max(r_.best_streak, r_.streak);
       r_.last_day = t.day;
     }
-    if (t.founder()) Give({"tank.founder", "plate.founder", "frame.founder"});
-    if (t.holiday()) Give({"tank.holiday", "plate.holiday"});
+    if (t.founder()) Give({"plate.founder", "frame.founder"});
+    if (t.holiday()) Give({"frame.holiday", "plate.holiday"});
     if (!t.holiday_plate().empty()) Give({t.holiday_plate()});
     if (r_.streak >= 7) Give({"plate.streak"});
-    if (r_.streak >= 30) Give({"tank.streak"});
+    if (r_.streak >= 30) Give({"frame.streak"});
     Save();
   }
 
@@ -351,14 +294,14 @@ class Career {
       gain += 5000;
       news_.push_back({"Weekend challenge complete", std::string(WeekendGoal(t).text), false});
       Give({"plate.weekend"});
-      if (r_.weekends_finished >= 4) Give({"tank.weekend"});
+      if (r_.weekends_finished >= 4) Give({"frame.weekend"});
     }
     if (!r_.season_done && r_.season.Meets(SeasonGoal(t))) {
       r_.season_done = true;
       gain += 10000;
       news_.push_back({"Season challenge complete", std::string(SeasonGoal(t).text), false});
-      static constexpr std::string_view kSeasonTank[]{"tank.spring", "tank.summer", "tank.fall", "tank.winter"};
-      Give({kSeasonTank[t.season()]});
+      static constexpr std::string_view kSeasonFrame[]{"frame.spring", "frame.summer", "frame.fall", "frame.winter"};
+      Give({kSeasonFrame[t.season()]});
     }
     r_.xp += gain;
     Level();
@@ -375,7 +318,7 @@ class Career {
     for (auto id : ids)
       if (r_.owned.insert(std::string(id)).second)
         if (const auto* c = Find(id)) {
-          static constexpr const char* kKind[]{"tank skin", "nameplate", "frame"};
+          static constexpr const char* kKind[]{"cosmetic", "nameplate", "frame"};
           news_.push_back({std::string("New ") + kKind[int(c->slot)], std::string(c->name), true});
         }
   }
@@ -408,7 +351,7 @@ class Career {
       if (!r_.master) {
         r_.master = true;
         news_.push_back({"Master Prestige", "Level 100 at Prestige 10", false});
-        Give({"tank.master", "plate.master"});
+        Give({"frame.master", "plate.master"});
       }
     } else if (r_.level != level && r_.prestige == prestige) {
       news_.push_back({"Level " + std::to_string(r_.level), "Heavy Weapon", false});

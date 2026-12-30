@@ -15,6 +15,7 @@ namespace heavy_weapon {
 
 rex::Result<void> RegisterHudSettings(rex::SettingsRegistry& settings);
 rex::Result<void> AttachHud(rex::ui::IUISystem& ui, const std::filesystem::path& app_root);
+bool MainMenuLoaded();  // the game has shown its main menu; nothing of ours interrupts the intro before that
 void StartPlaytime(const std::filesystem::path& user_root);
 void StopPlaytime();
 void ResetPlaytimeInterval();

@@ -1,4 +1,4 @@
-Heavy Weapon (Xbox 360) recompilation 1.0.0
+Heavy Weapon (Xbox 360) recompilation 1.0.1
 
 This package holds tools and port source only. It has no game files and no built game.
 You need your own copy of Heavy Weapon.

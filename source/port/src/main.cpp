@@ -100,6 +100,9 @@ class HeavyWeaponApp : public rex::app::TitleApp {
     SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_WII, "1");
     // No VRR setting: the display's variable refresh is used whenever it has it.
     (void)settings.SetText(rex::SettingLayer::kLock, "gpu.d3d12.allow_tearing", "true");
+    // No HDR or anisotropic filtering: this 2D game gains nothing from either.
+    (void)settings.SetText(rex::SettingLayer::kLock, "gpu.d3d12.hdr", "false");
+    (void)settings.SetText(rex::SettingLayer::kLock, "gpu.anisotropic_override", "0");
     REX_TRY_VOID(TitleApp::OnConfigure(settings));
     REX_TRY_VOID(settings.Register(display_settings));
     heavy_weapon::feedback::EnableControllerFamilies();
@@ -207,7 +210,9 @@ class HeavyWeaponApp : public rex::app::TitleApp {
         },
         .data_dir=app_root/"guide",.on_quit=[this]{RequestShutdown();},
         .save_settings=[] { (void)rex::app::SaveSettings(); },
-        .build="1.0.0",
+        .build="1.0.1",
+        // The sign-in screen waits for the main menu: not over the logos, the intro or the title screen.
+        .ready_for_sign_in=[]{return heavy_weapon::MainMenuLoaded();},
         .sign_in_description="Sign in to RexLiveless to add friends and access compatible online features."}));
     guide_installed_=true;
     // The SDK's user root is the same user-selected save location passed by
@@ -243,7 +248,7 @@ class HeavyWeaponApp : public rex::app::TitleApp {
   }
 
  private:
-  // Progression record, custom music, and the game files with the equipped tank skin.
+  // Progression record, custom music, and the game files with mods and button prompts.
   void PrepareGameFiles(const std::filesystem::path& app_root) {
     using namespace heavy_weapon;
     career::Store().Load(app_root/"career.json");
@@ -256,9 +261,6 @@ class HeavyWeaponApp : public rex::app::TitleApp {
     if(!game_setting)return;
     const auto game=rex::string::to_path(game_setting.value()->GetText());
     if(game.empty())return;
-    const auto record=career::Store().Snapshot();
-    const auto show=REX_SETTINGS().Find("heavy_weapon.show_cosmetics");
-    const bool cosmetics=!show||show.value()->GetText()!="false";
     const auto chosen=display_settings.button_prompts.Get();
     auto prompts=chosen=="auto"?skins::ConnectedPrompts():chosen;
     // Keyboard players see their own keys on the X, Y and trigger prompts.
@@ -270,13 +272,13 @@ class HeavyWeaponApp : public rex::app::TitleApp {
     }
     if(prompts=="keyboard")prompts=keyboard;
     if(chosen=="auto")live_prompts::Start(game,prompts,keyboard);
-    const auto overlay=skins::Prepare(game, app_root/"cache", cosmetics ? record.equipped[0] : std::string("tank.standard"), stock_music_muted_,
+    const auto overlay=skins::Prepare(game, app_root/"cache", stock_music_muted_,
                                       app_root/"DLC"/"Mods", prompts);
     if(overlay.empty())return;
     if(const auto set=REX_SETTINGS().SetText("title.game_vfs_overlay", rex::string::PathToUTF8(overlay)); !set)
-      REXSYS_WARN("Tank skin and mods not applied: {}", set.error().GetDescription());
+      REXSYS_WARN("Mods not applied: {}", set.error().GetDescription());
     else
-      REXSYS_INFO("Tank skin and mods overlay in use");
+      REXSYS_INFO("Game file overlay in use");
   }
   bool stock_music_muted_=false;
   std::shared_ptr<heavy_weapon::controller_remap::ControllerMapping> controller_mapping_;

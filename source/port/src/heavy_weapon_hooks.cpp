@@ -165,6 +165,35 @@ void Aim(std::uint8_t* base, std::uint32_t state) {
   stick(14, dy);
 }
 
+// A prompt over a lobby ("Host game?") opens without taking the focus, which stays on the lobby's BACK behind it,
+// so a controller cannot reach its buttons. Its first button is given the focus.
+void FocusPrompt(PPCContext& ctx, std::uint8_t* base) {
+  const auto app = Word(base, kApp);
+  const auto manager = app ? Word(base, app + kAppWidgets) : 0;
+  const auto focus = manager ? Word(base, manager + kFocus) : 0;
+  if (!focus) return;
+  const auto head = Word(base, manager + kChildren);
+  bool lobby = false;
+  std::uint32_t prompt = 0, first = 0;
+  const auto rect = [&](std::uint32_t w, int i) { return std::int32_t(Word(base, w + kRect + 4 * i)); };
+  const auto inside = [&](std::uint32_t w) {
+    return rect(w, 0) >= rect(prompt, 0) && rect(w, 1) >= rect(prompt, 1) &&
+           rect(w, 0) < rect(prompt, 0) + rect(prompt, 2) && rect(w, 1) < rect(prompt, 1) + rect(prompt, 3);
+  };
+  for (auto node = Word(base, head), n = 0u; node && node != head && n < 64; node = Word(base, node), ++n) {
+    const auto widget = Word(base, node + 8);
+    lobby |= Word(base, widget) == 0x82004b78;
+    const auto w = rect(widget, 2), h = rect(widget, 3);
+    if (w >= 250 && w < 640 && h >= 150 && h < 480) prompt = widget, first = 0;
+    else if (prompt && !first && Word(base, widget) == kDialogButton && inside(widget)) first = widget;
+  }
+  if (!lobby || !first || focus == prompt || inside(focus) || Word(base, focus + kParent) == prompt) return;
+  PPCContext call = ctx;
+  call.r3.u64 = manager;
+  call.r4.u64 = first;
+  sub_8228D960(call, base);
+}
+
 // The leaderboards screen is one widget that only listens for buttons. X moves through its three filters, so the
 // filter showing is followed from the X presses the game reads, to know how many a click on a tab needs.
 constexpr std::uint32_t kLeaderboards = 0x82011fe8;
@@ -451,6 +480,9 @@ extern "C" REX_FUNC(sub_824EC930) {
   const auto user = ctx.r3.u32, state = ctx.r4.u32;
   __imp__sub_824EC930(ctx, base);
   if (user != 0) return;
+  // Before the mouse's own presses are added below.
+  if (state && !ctx.r3.u32) heavy_weapon::live_prompts::Pad((base[state + 4] << 8 | base[state + 5]) != 0 || base[state + 6] > 64 || base[state + 7] > 64);
+  FocusPrompt(ctx, base);
   Point(ctx, base, state);
   Aim(base, state);
   if (heavy_weapon::pointer::usable.load()) heavy_weapon::live_prompts::Follow(base, heavy_weapon::pointer::input.load());

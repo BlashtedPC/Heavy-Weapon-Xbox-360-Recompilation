@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "hw_signals.h"
 
 #include <bit>
@@ -14,6 +15,10 @@ constexpr std::uint32_t kAppWidgets = 744;       // the widget manager
 constexpr std::uint32_t kFocus = 68;             // the manager's focused widget
 constexpr std::uint32_t kDialogButton = 0x82010D00;
 constexpr std::uint32_t kLobby = 0x82004b78;
+constexpr std::uint32_t kBarButton = 0x82010d00;  // BACK and the like, along the bottom of a screen
+constexpr std::uint32_t kLobbyNames = 0x7b4, kNameStride = 0x68;  // in the lobby screen, one for each square
+constexpr std::uint32_t kAppTransition = 2772;  // counts down while one screen gives way to the next
+constexpr std::uint32_t kLeaderboards = 0x82011fe8, kCustomMatch = 0x82005bb0;  // full of their own rows
 constexpr std::uint32_t kAppMission = 3072;
 constexpr std::uint32_t kAppMode = 5556;
 constexpr std::uint32_t kBoardTanks = 132;       // begin, end of the players' tanks
@@ -42,20 +47,42 @@ State Read() {
     const auto focus = manager ? Word(manager + kFocus).value_or(0) : 0;
     for (std::uint32_t i = 0; focus && i < 8; ++i) s.menu |= Word(menu + kMenuButtons + 4 * i).value_or(0) == focus;
   }
+  bool waiting = false;  // a lobby screen, with or without something over it
   // In a lobby its screen is in the manager's list of widgets, whatever has the focus.
   if (const auto manager = Word(app + kAppWidgets).value_or(0)) {
     const auto head = Word(manager + 44).value_or(0);
     auto node = Word(head).value_or(0);
     bool dialog = false;  // a warning or "Leave Lobby" over it: nothing of ours is drawn on top
+    std::uint32_t lobby = 0;
     for (int n = 0; node && node != head && n < 64; ++n, node = Word(node).value_or(0)) {
       const auto widget = Word(node + 8).value_or(0);
-      s.lobby |= Word(widget).value_or(0) == kLobby;
+      if (Word(widget).value_or(0) == kLobby) lobby = widget;
+      s.back_bar |= Word(widget).value_or(0) == kBarButton && Word(widget + 12).value_or(0) >= 420;
       const auto width = Word(widget + 16).value_or(0), height = Word(widget + 20).value_or(0);
       dialog |= width >= 250 && width < 640 && height >= 150 && height < 480;
     }
-    s.lobby &= !dialog;
+    // The lobby is there once it has finished coming in, not while the screen before it is still going.
+    // Searching for a match uses the same screen with nobody in it: the player is in the lobby once a square has a name.
+    const bool settled = lobby && !Word(app + kAppTransition).value_or(0);
+    std::array<std::string, 4> seats;
+    for (std::uint32_t seat = 0; settled && seat < 4; ++seat)
+      for (std::uint32_t i = 0; i < 16; ++i) {
+        const auto word = Word(lobby + kLobbyNames + seat * kNameStride + (i & ~3u)).value_or(0);
+        const auto letter = char(word >> (24 - 8 * (i & 3)));
+        if (letter < ' ') break;
+        seats[seat] += letter;
+      }
+    waiting = std::any_of(seats.begin(), seats.end(), [](const std::string& name) { return !name.empty(); });
+    s.lobby = waiting && !dialog;
+    if (s.lobby) s.seats = seats;
   }
   const auto board = Word(app + kAppBoard).value_or(0);
+  {
+    const auto manager = Word(app + kAppWidgets).value_or(0);
+    const auto focus = manager ? Word(manager + kFocus).value_or(0) : 0;
+    const auto type = focus ? Word(focus).value_or(0) : 0;
+    s.front = manager && !board && !waiting && type != kLeaderboards && type != kCustomMatch;
+  }
   if (!board) return s;
   const auto begin = Word(board + kBoardTanks).value_or(0), end = Word(board + kBoardTanks + 4).value_or(0);
   if (!begin || end <= begin || end - begin > 16) return s;

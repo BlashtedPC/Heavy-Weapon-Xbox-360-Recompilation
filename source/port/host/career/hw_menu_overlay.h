@@ -3,6 +3,7 @@
 // the information panel (Active Matches, welcome message, credits) with the challenges stacked above it. In a
 // lobby, the player's rank, flag, nameplate and frame on their tank square.
 #include "../guide/guide-source/lang/guide_text.h"
+#include "hw_art.h"
 #include "hw_career.h"
 #include "hw_career_menu.h"
 #include "net.h"
@@ -13,6 +14,7 @@
 #include <imgui.h>
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <cfloat>
 #include <chrono>
 #include <cmath>
@@ -75,20 +77,6 @@ struct Painter {
 inline constexpr ImU32 kText = IM_COL32(255, 236, 190, 255), kDim = IM_COL32(209, 176, 128, 255),
                        kPanel = IM_COL32(36, 12, 20, 245), kEdge = IM_COL32(209, 154, 79, 132);
 
-inline void Card(const Painter& p, ImVec2 at, std::string_view title, std::string_view sub,
-                 const career::Cosmetic& plate, const career::Cosmetic& frame, unsigned flag) {
-  const float s = p.s;
-  const ImVec2 end{at.x + 330 * s, at.y + 64 * s};
-  p.draw->AddRectFilled(at, end, career::Rgb(plate.color), 7 * s);
-  p.draw->AddRect(at, end, career::Rgb(frame.accent), 7 * s, 0, 4 * s);
-  p.Put(at.x + 14 * s, at.y + 8 * s, 24 * s, career::Rgb(plate.accent), title);
-  p.Put(at.x + 14 * s, at.y + 36 * s, 19 * s, kText, sub);
-  career::DrawFlag(p.draw, flag, {end.x - 58 * s, at.y + 14 * s}, 44 * s);
-}
-inline std::string RankOf(unsigned level, unsigned prestige) {
-  if (prestige > unsigned(career::kMaxPrestige)) return "Master Prestige";
-  return (prestige ? "Prestige " + std::to_string(prestige) + "  -  " : std::string()) + "Level " + std::to_string(level);
-}
 inline constexpr ImU32 kGold = IM_COL32(255, 217, 133, 255), kCream = IM_COL32(255, 245, 223, 255),
                        kMuted = IM_COL32(225, 196, 156, 255);
 inline void Panel(ImDrawList* draw, ImVec2 a, ImVec2 b, float round) {
@@ -96,68 +84,73 @@ inline void Panel(ImDrawList* draw, ImVec2 a, ImVec2 b, float round) {
   draw->AddRect(a, b, kEdge, round);
 }
 
-// The other players in the online match, while nobody is fighting yet.
-inline void Lobby(const Painter& p, ImVec2 at, bool cosmetics) {
-  if (!cosmetics) return;
-  for (const auto& c : rexglue_guide::net::OtherPlayerCards()) {
-    Card(p, at, c.gamertag, RankOf(c.level, c.prestige),
-         career::AtIndex(career::Slot::kNameplate, c.nameplate), career::AtIndex(career::Slot::kFrame, c.frame), c.flag);
-    at.y += 72 * p.s;
-  }
+// What one player shows in their lobby square.
+struct Look {
+  unsigned level = 1, prestige = 0, nameplate = 0, frame = 0, flag = 0;  // prestige 11 is Master Prestige
+};
+inline bool SameName(std::string_view a, std::string_view b) {  // the game and the cards keep at most 15 letters
+  a = a.substr(0, 15), b = b.substr(0, 15);
+  return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](char x, char y) {
+    return std::tolower(static_cast<unsigned char>(x)) == std::tolower(static_cast<unsigned char>(y));
+  });
 }
-
-// Your tank's square in the game's 1280x720 lobby layout: rank and prestige top right, country flag bottom right,
-// your nameplate behind your name with your frame around it. The tank itself wears its skin.
-inline void TankSquare(ImDrawList* draw, ImFont* font, bool cosmetics) {
+// The lobby's four squares in the game's 1280x720 picture: each player's frame round their square, their nameplate
+// behind their name, their rank top right and their country flag bottom right.
+inline void DrawLobby(ImFont* font, bool cosmetics, const std::array<std::string, 4>& seats) {
   const auto* view = ImGui::GetMainViewport();
+  auto* draw = ImGui::GetBackgroundDrawList();
   const float k = std::min(view->Size.x / 1280.f, view->Size.y / 720.f);
   const auto at = [&](float x, float y) {
     return ImVec2{view->Pos.x + (view->Size.x - 1280 * k) / 2 + x * k, view->Pos.y + (view->Size.y - 720 * k) / 2 + y * k};
   };
   const auto record = career::Store().Snapshot();
-  const std::string text = record.master ? "Master"
-      : (record.prestige ? "P" + std::to_string(record.prestige) + "  " : std::string()) + "Lv " + std::to_string(record.level);
-  const float px = 17.f * k, high = 17 * k;
-  const auto size = font->CalcTextSizeA(px, FLT_MAX, 0, text.c_str());
-  const float half = std::max(high, size.x / 2 + 9 * k);
-  const auto badge = at(408, 143);
-  const ImVec2 middle{std::min(badge.x, at(413, 0).x - half), badge.y};
-  draw->AddRectFilled({middle.x - half, middle.y - high}, {middle.x + half, middle.y + high}, kPanel, high);
-  draw->AddRect({middle.x - half, middle.y - high}, {middle.x + half, middle.y + high},
-                record.master ? IM_COL32(160, 232, 255, 255) : kGold, high, 0, 2.5f * k);
-  guide_lang::AddText(*draw, font, px, {middle.x - size.x / 2, middle.y - size.y / 2}, kCream, text.c_str());
-  if (!cosmetics) return;
-  career::DrawFlag(draw, record.flag, at(374, 231), 34 * k);
   const auto account = rexglue_guide::live::Snapshot();
-  const auto& name = account.me.gamertag;
-  if (!account.signed_in || name.empty()) return;  // nothing to write on a plate
-  const auto* plate = career::Find(record.equipped[1]);
-  const auto* frame = career::Find(record.equipped[2]);
-  if (!plate || !frame) return;
-  const ImVec2 from = at(249, 273), to = at(415, 303);
-  draw->AddRectFilled(from, to, career::Rgb(plate->color), 7 * k);
-  draw->AddRect(from, to, career::Rgb(frame->accent), 7 * k, 0, 3.5f * k);
-  float name_px = 21 * k;
-  auto name_size = font->CalcTextSizeA(name_px, FLT_MAX, 0, name.c_str());
-  if (name_size.x > 154 * k) {
-    name_px *= 154 * k / name_size.x;
-    name_size = font->CalcTextSizeA(name_px, FLT_MAX, 0, name.c_str());
+  const auto others = rexglue_guide::net::OtherPlayerCards();
+  for (std::size_t seat = 0; seat < seats.size(); ++seat) {
+    const auto& name = seats[seat];
+    if (name.empty()) continue;
+    static constexpr float kLeft[]{249, 453, 660, 866};  // of each square's name box
+    const float left = kLeft[seat];
+    Look look;
+    bool known = false;
+    if (account.signed_in && SameName(name, account.me.gamertag)) {
+      look = {unsigned(record.level), unsigned(record.master ? career::kMaxPrestige + 1 : record.prestige),
+              career::IndexOf(record.equipped[1]), career::IndexOf(record.equipped[2]), unsigned(record.flag)};
+      known = true;
+    } else {
+      for (const auto& c : others)
+        if (SameName(name, c.gamertag)) look = {c.level, c.prestige, c.nameplate, c.frame, c.flag}, known = true;
+    }
+    if (!known) continue;  // a player without the port: the game's own square
+    if (cosmetics) {
+      const auto& frame = career::AtIndex(career::Slot::kFrame, look.frame);
+      art::Frame(draw, at(left - 13, 108), at(left + 180, 311), 10 * k, frame.id, frame.color, frame.accent);
+      const auto& plate = career::AtIndex(career::Slot::kNameplate, look.nameplate);
+      const ImVec2 from = at(left, 272), to = at(left + 166, 303);
+      art::Plate(draw, from, to, plate.id, plate.color, plate.accent);
+      float name_px = 21 * k;
+      auto name_size = font->CalcTextSizeA(name_px, FLT_MAX, 0, name.c_str());
+      if (name_size.x > 140 * k) {
+        name_px *= 140 * k / name_size.x;
+        name_size = font->CalcTextSizeA(name_px, FLT_MAX, 0, name.c_str());
+      }
+      const ImVec2 middle{(from.x + to.x - name_size.x) / 2, (from.y + to.y - name_size.y) / 2};
+      guide_lang::AddText(*draw, font, name_px, {middle.x + 1.5f * k, middle.y + 1.5f * k}, IM_COL32(0, 0, 0, 220), name.c_str());
+      guide_lang::AddText(*draw, font, name_px, middle, IM_COL32_WHITE, name.c_str());
+      career::DrawFlag(draw, look.flag, at(left + 122, 229), 34 * k);
+    }
+    const bool master = look.prestige > unsigned(career::kMaxPrestige);
+    const std::string text = master ? "Master"
+        : (look.prestige ? "P" + std::to_string(look.prestige) + "  " : std::string()) + "Lv " + std::to_string(look.level);
+    const float px = 17.f * k, high = 17 * k;
+    const auto size = font->CalcTextSizeA(px, FLT_MAX, 0, text.c_str());
+    const float half = std::max(high, size.x / 2 + 9 * k);
+    const ImVec2 middle{std::min(at(left + 159, 0).x, at(left + 165, 0).x - half), at(0, 143).y};
+    draw->AddRectFilled({middle.x - half, middle.y - high}, {middle.x + half, middle.y + high}, kPanel, high);
+    draw->AddRect({middle.x - half, middle.y - high}, {middle.x + half, middle.y + high},
+                  master ? IM_COL32(160, 232, 255, 255) : kGold, high, 0, 2.5f * k);
+    guide_lang::AddText(*draw, font, px, {middle.x - size.x / 2, middle.y - size.y / 2}, kCream, text.c_str());
   }
-  guide_lang::AddText(*draw, font, name_px, {(from.x + to.x - name_size.x) / 2, (from.y + to.y - name_size.y) / 2},
-                career::Rgb(plate->accent), name.c_str());
-}
-
-inline void DrawLobby(ImFont* font, bool cosmetics, bool lobby) {
-  const auto* view = ImGui::GetMainViewport();
-  const float s = view->WorkSize.y / 1080.f;
-  auto* draw = ImGui::GetBackgroundDrawList();
-  // The lobby's widgets exist a moment before it has slid into view.
-  static double since = -1;
-  const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
-  if (!lobby) since = -1;
-  else if (since < 0) since = now;
-  if (lobby && now - since >= 1.0) TankSquare(draw, font, cosmetics);
-  Lobby({draw, font, s}, {view->WorkPos.x + 32 * s, view->WorkPos.y + 56 * s}, cosmetics);
 }
 
 // UNO's ticker: history facts scrolling left, with a feedback reminder about once a minute.
@@ -256,7 +249,7 @@ inline float Challenge(const Painter& p, float left, float bottom, float width, 
   return start.y;
 }
 
-struct Parts { bool ticker, challenges, matches, credits; };
+struct Parts { bool ticker, challenges, matches, credits, back_bar; };
 inline void Draw(ImFont* font, float clock_width, const Parts& show) {
   const auto* view = ImGui::GetMainViewport();
   auto* draw = ImGui::GetBackgroundDrawList();
@@ -297,7 +290,9 @@ inline void Draw(ImFont* font, float clock_width, const Parts& show) {
   const auto tall = [&](const Line& l) { return l.font->CalcTextSizeA(px, FLT_MAX, wrap, l.text.c_str()).y; };
   float height = lines.empty() ? 0 : 2 * pad + gap * float(lines.size() - 1);
   for (const auto& l : lines) height += tall(l);
-  const ImVec2 start{left + margin, bottom - margin - height}, end{left + margin + width, bottom - margin};
+  // Above the game's BACK bar on the screens that have one.
+  const float base = show.back_bar ? std::min(bottom - margin, view->Pos.y + view->Size.y * 0.855f) : bottom - margin;
+  const ImVec2 start{left + margin, base - height}, end{left + margin + width, base};
   if (!lines.empty()) Panel(draw, start, end, 9 * scale);
   float y = start.y + pad;
   for (const auto& l : lines) {

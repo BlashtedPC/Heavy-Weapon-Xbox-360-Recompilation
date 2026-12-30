@@ -435,6 +435,9 @@ void GuideDialog::OnDraw(ImGuiIO& io) {
     }
   }
   if (screen_ != Screen::kClosed) {
+    // The title is told the system UI is up however the Guide was opened, so a game in progress pauses as it
+    // did on the console (an online match shows its pause menu and carries on).
+    if (!closing_) SetTitleUi(true);
     window_holds_input_ = false;
     CaptureMouse();
     if (!closing_ && !opened_gamercard && !opened_mail) HandleInput(in, dt);

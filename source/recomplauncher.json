@@ -261,29 +261,6 @@
       }
     },
     {
-      "id": "hdr",
-      "label": "HDR output",
-      "group": "Display",
-      "choices": [
-        {
-          "label": "Off",
-          "set": {
-            "gpu.d3d12/hdr": "false"
-          }
-        },
-        {
-          "label": "On",
-          "set": {
-            "gpu.d3d12/hdr": "true"
-          }
-        }
-      ],
-      "defaults": {
-        "gpu.d3d12/hdr": "false"
-      },
-      "help": "DirectX 12 with an HDR display."
-    },
-    {
       "id": "color_vision",
       "label": "Color-vision support",
       "group": "Accessibility",

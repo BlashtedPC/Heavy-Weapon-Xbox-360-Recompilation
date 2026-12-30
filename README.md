@@ -25,13 +25,13 @@
 - **Streamer Mode** hides private messages, invites, and lobby details. The **OBS overlay** only shows whether you are at the menu or playing.
 - Take on optional rotating challenges **Friday, Saturday, and Sunday, from 6 p.m. to midnight local time**. A running challenge shows at the lower left of the main menu.
 - Progress from level 1 to 100, earning experience from your score, missions and games, and show your level and prestige while you wait in the lobby.
-- Reach level 100 to automatically advance to the next Prestige and start back at level 1 without losing any unlocks. Each of the 10 Prestige ranks unlocks a unique nameplate and lobby frame. Reach level 100 at Prestige 10 to earn **Master Prestige**, with a diamond nameplate.
+- Reach level 100 to automatically advance to the next Prestige and start back at level 1 without losing any unlocks. Each of the 10 Prestige ranks unlocks a unique nameplate and lobby frame. Reach level 100 at Prestige 10 to earn **Master Prestige**, with a nameplate and lobby frame set with diamonds.
 - Keep a daily play streak to unlock more cosmetics. Seasonal challenges run all week, holiday cosmetics rotate throughout the year, and you can optionally display a country flag next to your name in lobbies. Play before **January 1, 2027** to earn a special **Founder’s frame and nameplate**. Rewards are cosmetic and never equip automatically.
 
 <h2 align="center">Cosmetics, Custom Music, and Mod Support</h2>
 
 - Drop compatible Heavy Weapon mods (pictures, sounds, or whole game files) into `DLC/Mods` and see what loaded under **RexLiveless Guide → Games & Apps → Download Content**.
-- Preview and equip unlocked nameplates and lobby frames other players see in online lobbies, in the RexLiveless Guide’s **Cosmetics** menu. You can also choose an optional country flag. Turn off **Show Cosmetics** in **Game Settings** to restore the original look without losing your unlocks. 
+- Preview and equip unlocked nameplates and lobby frames in the RexLiveless Guide’s **Cosmetics** menu. Each has its own pattern: the nameplate sits behind your name and the frame goes around your whole lobby square, and other players see both. You can also choose an optional country flag. Turn off **Show Cosmetics** in **Game Settings** to restore the original look without losing your unlocks. 
 - Bring your own soundtrack. Drop WAV tracks into `Music`, or create one folder per playlist under `Music/Playlists`. Open **RexLiveless Guide → Settings → Custom Music** to pick a track, play a playlist, or shuffle. Sound effects keep playing. Choose **Off** to bring back the original soundtrack.
 
 <h2 align="center">Controls, Accessibility, VR, and Graphics</h2>
@@ -159,4 +159,4 @@ This project does not connect to Xbox Live. Certain online features rely on serv
 
 <p align="center">Building from source</p>
 
-<p align="center">This repository contains the Heavy Weapon port source and build scripts. No original game is distributed. The source is in <code>source/</code>; see <code>docs/BUILDING.md</code> for the Windows build steps. It corresponds to the v1.0.0 Windows release. See <code>docs/THIRD_PARTY_NOTICES.md</code> for dependency and artwork notices.</p>
+<p align="center">This repository contains the Heavy Weapon port source and build scripts. No original game is distributed. The source is in <code>source/</code>; see <code>docs/BUILDING.md</code> for the Windows build steps. It corresponds to the v1.0.1 Windows release. See <code>docs/THIRD_PARTY_NOTICES.md</code> for dependency and artwork notices.</p>
