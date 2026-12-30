@@ -1,5 +1,6 @@
 // The Guide: install, the dialog's frame, opening and closing, page stacks.
 
+#include <cctype>
 #include <rexglue_guide/guide.h>
 
 #include <algorithm>
@@ -17,6 +18,7 @@
 
 #include <rex/settings_registry.h>
 
+#include "voice_settings.h"
 #include "audio.h"
 #include "guide_dialog.h"
 #include "HeavyWeaponToastGate.h"
@@ -212,6 +214,20 @@ void GuideDialog::PumpTitleKeyboards() {
 }
 
 void GuideDialog::OnDraw(ImGuiIO& io) {
+  // Voice chat's talk key (voice.h).
+  bool talk = false;
+  if (voice::settings.voice_chat.Get() && screen_ == Screen::kClosed && !keyboard_.active() &&
+      !external_keyboard_open_ && !io.WantTextInput) {
+    const auto same = [](std::string_view a, std::string_view b) {
+      return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](unsigned char x, unsigned char y) {
+        return std::tolower(x) == std::tolower(y);
+      });
+    };
+    const auto wanted = voice::settings.push_to_talk_key.Get();
+    for (int k = ImGuiKey_Tab; k < ImGuiKey_GamepadStart && !talk; ++k)
+      talk = ImGui::IsKeyDown(ImGuiKey(k)) && same(ImGui::GetKeyName(ImGuiKey(k)), wanted);
+  }
+  voice::SamplePtt(talk);
   // Publish the UI thread's capture state to the guest input hooks.
   struct InputCaptureScope {
     const GuideDialog& dialog;
@@ -617,6 +633,7 @@ void AddCredit(std::string who, std::string what) {
 }
 
 rex::Result<void> RegisterSettings(rex::SettingsRegistry& registry) {
+  if (auto voice_settings = registry.Register(voice::settings); !voice_settings) return voice_settings;
   return registry.Register(g_settings);
 }
 

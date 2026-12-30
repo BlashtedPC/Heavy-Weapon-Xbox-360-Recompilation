@@ -39,6 +39,8 @@
 #include "guest.h"
 #include "live.h"
 #include "live_sessions.h"
+#include "voice.h"
+#include "voice_settings.h"
 
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
@@ -990,9 +992,15 @@ std::map<uint64_t, HeardCard> g_cards;
 std::mutex g_card_worker_mutex;
 std::jthread g_card_worker;
 
-void ReceiveCards(Sock& socket, std::chrono::steady_clock::time_point now) {
-  for (int i = 0; i < 24; ++i) {
-    uint8_t buffer[256];
+// Voice travels with the cards (voice.h): same port, same checks on who is speaking.
+constexpr int kCardDatagram = 1200;
+static_assert(voice::kLargestPacket + kHeaderSize + kRelayHeaderSize <= kCardDatagram);
+std::mutex g_voice_mutes_mutex;
+std::unordered_set<uint64_t> g_voice_mutes;
+
+void ReceiveCards(Sock& socket, voice::Session& talk, std::chrono::steady_clock::time_point now) {
+  for (int i = 0; i < 48; ++i) {
+    uint8_t buffer[kCardDatagram];
     sockaddr_in source{};
     socklen_t source_size = sizeof(source);
     const int got = int(recvfrom(socket.fd, reinterpret_cast<char*>(buffer), int(sizeof(buffer)), 0,
@@ -1016,6 +1024,17 @@ void ReceiveCards(Sock& socket, std::chrono::steady_clock::time_point now) {
     if (!header || port != kCardPort) continue;
     p += header;
     size -= header;
+    if (voice::IsVoice(p, size)) {
+      uint32_t token = 0;
+      {
+        std::lock_guard lock(g_peers_mutex);
+        for (const auto& [candidate, peer] : g_peers)
+          if (peer.kid == kid && peer.addr.SameMachine(sender) && peer.addr.Xuid() == sender.Xuid() &&
+              (relayed || (peer.observed_ip && peer.observed_ip == source.sin_addr.s_addr))) token = candidate;
+      }
+      if (token && !IsDuplicate(token, sequence)) talk.Receive(token, p, size, now);
+      continue;
+    }
     if (size <= kCardHeader || size > kCardHeader + kMaxTag || std::memcmp(p, kCardTag.data(), 4) != 0 ||
         p[4] < 1 || p[4] > 100 || p[5] > 11) continue;
     const std::string tag(reinterpret_cast<const char*>(p + kCardHeader), size - kCardHeader);
@@ -1051,6 +1070,9 @@ void CardWorker(std::stop_token stop) {
     return;
   }
   std::chrono::steady_clock::time_point next_send{}, next_register{};
+  voice::Session talk;
+  std::vector<voice::Session::Member> members;
+  std::chrono::steady_clock::time_point next_members{};
   while (!stop.stop_requested()) {
     const auto now = std::chrono::steady_clock::now();
     if (now >= next_register) {
@@ -1087,8 +1109,37 @@ void CardWorker(std::stop_token stop) {
           SendDatagram(socket, packet.data(), uint32_t(kCardHeader + tag.size()), {kCardPort, token});
       }
     }
-    ReceiveCards(socket, now);
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    const voice::Session::Config config{.enabled = voice::settings.voice_chat.Get(),
+                                        .open_mic = voice::settings.voice_open_mic.Get(),
+                                        .talk_held = voice::PttHeld(),
+                                        .friends_only = voice::settings.voice_friends_only.Get(),
+                                        .volume = voice::settings.voice_chat_volume.Get()};
+    if (config.enabled && now >= next_members) {
+      next_members = now + std::chrono::milliseconds(200);
+      members.clear();
+      const auto me = live::Snapshot();
+      if (me.signed_in) {
+        std::vector<std::pair<uint32_t, uint64_t>> playing;
+        {
+          std::lock_guard lock(g_peers_mutex);
+          for (const auto& [token, peer] : g_peers)
+            if ((peer.kid[0] & 0xF0) == 0x80 && peer.addr.Xuid() && peer.addr.Xuid() != me.me.xuid &&
+                now - peer.voice_last_game_packet < std::chrono::seconds(30))
+              playing.emplace_back(token, peer.addr.Xuid());
+        }
+        for (const auto& [token, xuid] : playing)
+          members.push_back({token,
+                             std::any_of(me.friends.begin(), me.friends.end(),
+                                         [&](const auto& f) { return f.profile.xuid == xuid; }),
+                             UnoVoiceMuted(xuid)});
+      }
+    }
+    ReceiveCards(socket, talk, now);
+    talk.Tick(now, config, members, [&](uint32_t token, const uint8_t* data, size_t size) {
+      SendDatagram(socket, data, uint32_t(size), {kCardPort, token});
+    });
+    // 20 ms voice frames need a short wait; cards alone do not.
+    std::this_thread::sleep_for(std::chrono::milliseconds(config.enabled && !members.empty() ? 10 : 100));
   }
   CloseNative(socket.fd);
 }
@@ -1096,6 +1147,17 @@ void CardWorker(std::stop_token stop) {
 }  // namespace
 
 // --------------------------------------------------------------- public --
+
+bool UnoVoiceMuted(uint64_t xuid) {
+  std::lock_guard lock(g_voice_mutes_mutex);
+  return g_voice_mutes.contains(xuid);
+}
+void SetUnoVoiceMuted(uint64_t xuid, bool muted) {
+  if (!xuid) return;
+  std::lock_guard lock(g_voice_mutes_mutex);
+  if (muted) g_voice_mutes.insert(xuid);
+  else g_voice_mutes.erase(xuid);
+}
 
 void SetPlayerCard(PlayerCard card) {
   {
