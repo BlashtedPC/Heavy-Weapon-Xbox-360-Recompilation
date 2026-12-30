@@ -61,7 +61,12 @@ void GuideDialog::StartCreate() {
       ShowMessage({"Create Profile", "Prohibited text. Choose a different gamertag.", {"OK"}});
       return;
     }
-    OpenKeyboard({"Choose a Password", "At least 6 characters. You'll use it to sign in on other PCs.", "", true, 64,
+    // Advice only: shorter passwords (6 or more) are still accepted.
+    OpenKeyboard({"Choose a Password",
+                  "Strongly recommended: a complex password of at least 10 characters with at least 1 capital letter, "
+                  "1 number and 1 special character. RexLiveless does not currently support Two-Factor Authentication, "
+                  "so a strong password is important to secure your account.",
+                  "", true, 64,
                     [this, gamertag](std::optional<std::string> password) {
                       if (!password) return;
                       if (password->size() < 6) {

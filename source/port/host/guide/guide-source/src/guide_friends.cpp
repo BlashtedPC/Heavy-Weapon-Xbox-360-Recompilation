@@ -1,5 +1,6 @@
 // Friends, friend requests, notifications and gamer cards.
 
+#include "net.h"
 #include "HeavyWeaponSignInRequestPolicy.h"
 
 #include <algorithm>
@@ -199,6 +200,9 @@ std::string GuideDialog::GamertagOf(uint64_t xuid) const {
     if (f.profile.xuid == xuid) return f.profile.gamertag;
   }
   if (const auto row = stats::CachedBoardPlayer(xuid)) return row->gamertag;
+  // Someone else in the match: their player card says who they are (their picture then comes from their profile).
+  for (const auto& card : net::OtherPlayerCards())
+    if (card.xuid == xuid) return card.gamertag;
   return sessions::HostGamertag(xuid);
 }
 
