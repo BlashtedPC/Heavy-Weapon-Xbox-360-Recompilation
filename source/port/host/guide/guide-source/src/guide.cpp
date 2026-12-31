@@ -1,5 +1,6 @@
 // The Guide: install, the dialog's frame, opening and closing, page stacks.
 
+#include <SDL3/SDL_events.h>
 #include <SDL3/SDL_keyboard.h>
 #include <cctype>
 #include <rexglue_guide/guide.h>
@@ -18,6 +19,7 @@
 #include <vector>
 
 #include <rex/settings_registry.h>
+#include <rex/logging/log_category.h>
 
 #include "voice_settings.h"
 #include "uno_cross_game.h"
@@ -133,6 +135,13 @@ GuideDialog::~GuideDialog() {
   for (int user = 0; user < live::kMaxUsers; ++user) live::Attach(user, nullptr);
 }
 
+// The runtime tells only its input system about focus, so the window's own event is watched.
+std::atomic<bool> g_focus_lost{false};
+bool SDLCALL WatchFocus(void*, SDL_Event* event) {
+  if (event->type == SDL_EVENT_WINDOW_FOCUS_LOST) g_focus_lost = true;
+  return true;
+}
+
 void GuideDialog::OnInputEvent(rex::InputEvent& event) {
   using Type = rex::InputEvent::Type;
   if (event.type == Type::kFocusLost) {
@@ -141,12 +150,6 @@ void GuideDialog::OnInputEvent(rex::InputEvent& event) {
     heavy_weapon_toast::Pointer().Reset();
     achievement_toast_hover_=false;
     achievement_toast_bounds_valid_=false;
-    // Alt+Tab: the game pauses as it does for system UI, and its pause menu stays up.
-    // An online match carries on behind it.
-    if (screen_ == Screen::kClosed && !title_ui_) {
-      SetTitleUi(true);
-      SetTitleUi(false);
-    }
     return;
   }
   if (event.type == Type::kResize) {
@@ -462,6 +465,18 @@ void GuideDialog::OnDraw(ImGuiIO& io) {
     }
   }
 
+  // Alt+Tab or the Windows key: the game pauses as it does for system UI, and its pause menu stays up (an online
+  // match carries on behind it). "Closed" follows half a second later: sent together, the game never sees it open.
+  if (g_focus_lost.exchange(false) && screen_ == Screen::kClosed && !title_ui_) {
+    SetTitleUi(true);
+    focus_pause_end_ = std::chrono::steady_clock::now() + std::chrono::milliseconds(500);
+    REXSYS_INFO("RexLiveless: the window lost focus, pausing the game");
+  }
+  if (focus_pause_end_ != std::chrono::steady_clock::time_point{} && std::chrono::steady_clock::now() >= focus_pause_end_) {
+    focus_pause_end_ = {};
+    if (screen_ == Screen::kClosed) SetTitleUi(false);
+  }
+
   if (screen_ != Screen::kClosed) {
     open_t_ = closing_ ? std::max(0.0f, open_t_ - dt / 0.14f) : std::min(1.0f, open_t_ + dt / 0.18f);
     if (closing_ && open_t_ <= 0.0f) {
@@ -679,6 +694,7 @@ rex::Result<void> Install(rex::ui::IUISystem& ui, Config config) {
   g_dialog = std::make_unique<GuideDialog>(std::move(config));
   g_dialog_guard = ui.AddDialog(*g_dialog);
   g_input_guard = ui.AddEventListener(*g_dialog);
+  SDL_AddEventWatch(WatchFocus, nullptr);
   g_toast_window_guard = ui.AddEventListener(g_toast_window_listener);
   {
     std::lock_guard lock(g_title_keyboard_mutex);

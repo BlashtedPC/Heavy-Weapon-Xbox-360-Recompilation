@@ -514,6 +514,11 @@ NavInput Input::Poll(float dt, bool text_entry, int controller) {
   }
   const bool kb_any = kb_direction ||
                       keys_any || in.accept || in.back || ImGui::GetIO().InputQueueCharacters.Size > 0;
+  // Where the runtime turns keys into a controller for the game, that read holds them too: a
+  // key held (or just let go) means those presses are the keyboard's, not a pad's.
+  for (int k = ImGuiKey_NamedKey_BEGIN; k < ImGuiKey_GamepadStart; ++k)
+    if (ImGui::IsKeyDown(ImGuiKey(k))) key_seen_ = clock_;
+  if (key_seen_ > 0 && clock_ - key_seen_ < 0.5) pad_any = false;
   if (!PromptSettling()) {
     if (pad_any) pad_used_ = true;
     if (kb_any && !pad_any) pad_used_ = false;

@@ -518,6 +518,7 @@ class GuideDialog final : public rex::ui::DialogBase, public rex::ui::IUIEventLi
   // The Guide is up for the title (a gamer card it asked for): XN_SYS_UI was
   // sent, and its end goes when the Guide closes.
   bool title_ui_ = false;
+  std::chrono::steady_clock::time_point focus_pause_end_{};  // when an Alt+Tab pause lets go of the system UI
 };
 
 }  // namespace rexglue_guide

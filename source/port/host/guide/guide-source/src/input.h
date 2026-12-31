@@ -98,6 +98,7 @@ class Input {
   float prev_lt_ = 0.0f;
   Repeat up_, down_, left_, right_;
   bool pad_used_ = false;
+  double key_seen_ = 0;  // clock_ when a keyboard key was last down
 };
 
 }  // namespace rexglue_guide
