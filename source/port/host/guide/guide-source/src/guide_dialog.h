@@ -195,6 +195,7 @@ class GuideDialog final : public rex::ui::DialogBase, public rex::ui::IUIEventLi
   void SignInDone(int user, const Result& r);
   void SignedInToast();
   void SignedInToast(int user);
+  uint64_t greeted_[live::kMaxUsers]{};  // who has had the "signed in" toast
   void PumpSignedInFriends();
   void QueueMailToast(int user, std::string sender, std::vector<uint64_t> ids);
   bool OpenAchievementToast(int user, int controller);

@@ -201,6 +201,9 @@ void GuideDialog::SignedInToast(int user) {
   const auto& backend = BackendFor(user);
   if (!backend.signed_in()) return;
   const Profile& me = backend.me();
+  // Greet an account once; signing out clears it (PumpSignedInFriends).
+  if (greeted_[user] == me.xuid) return;
+  greeted_[user] = me.xuid;
   // Players 2-4 say which player they are.
   Toast t;
   t.gamerpic = me.gamerpic;
@@ -213,6 +216,7 @@ void GuideDialog::SignedInToast(int user) {
 
 void GuideDialog::PumpSignedInFriends() {
   for (int user = 0; user < live::kMaxUsers; ++user) {
+    if (!BackendFor(user).signed_in()) greeted_[user] = 0;
     const auto& backend = backends_[user];
     if (!backend || !backend->signed_in()) continue;
     const auto& me = backend->me();

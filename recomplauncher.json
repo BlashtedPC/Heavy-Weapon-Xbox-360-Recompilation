@@ -142,6 +142,28 @@
       }
     },
     {
+      "id": "vsync",
+      "label": "VSync",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "gpu/vsync": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "gpu/vsync": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "gpu/vsync": "true"
+      }
+    },
+    {
       "id": "resolution",
       "label": "Render resolution",
       "group": "Graphics",
@@ -195,50 +217,6 @@
       "help": "The game was made for 720p and scales in whole steps, so 1080p is drawn at 1440p and scaled down. Restart to apply."
     },
     {
-      "id": "renderer",
-      "label": "Renderer",
-      "group": "Graphics",
-      "choices": [
-        {
-          "label": "DirectX 12",
-          "set": {
-            "gpu/driver": "\"d3d12\""
-          }
-        },
-        {
-          "label": "Vulkan",
-          "set": {
-            "gpu/driver": "\"vulkan\""
-          }
-        }
-      ],
-      "defaults": {
-        "gpu/driver": "\"d3d12\""
-      }
-    },
-    {
-      "id": "vsync",
-      "label": "VSync",
-      "group": "Display",
-      "choices": [
-        {
-          "label": "Off",
-          "set": {
-            "gpu/vsync": "false"
-          }
-        },
-        {
-          "label": "On",
-          "set": {
-            "gpu/vsync": "true"
-          }
-        }
-      ],
-      "defaults": {
-        "gpu/vsync": "true"
-      }
-    },
-    {
       "id": "fxaa",
       "label": "FXAA",
       "group": "Graphics",
@@ -261,59 +239,223 @@
       }
     },
     {
-      "id": "color_vision",
-      "label": "Color-vision support",
-      "group": "Accessibility",
+      "id": "renderer",
+      "label": "Renderer",
+      "group": "Graphics",
       "choices": [
         {
-          "label": "Off",
+          "label": "DirectX 12",
           "set": {
-            "gpu.d3d12/color_vision": "0"
+            "gpu/driver": "\"d3d12\""
           }
         },
         {
-          "label": "Deuteranopia",
+          "label": "Vulkan",
           "set": {
-            "gpu.d3d12/color_vision": "1"
-          }
-        },
-        {
-          "label": "Protanopia",
-          "set": {
-            "gpu.d3d12/color_vision": "2"
-          }
-        },
-        {
-          "label": "Tritanopia",
-          "set": {
-            "gpu.d3d12/color_vision": "3"
+            "gpu/driver": "\"vulkan\""
           }
         }
       ],
       "defaults": {
-        "gpu.d3d12/color_vision": "0"
+        "gpu/driver": "\"d3d12\""
       }
     },
     {
-      "id": "high_contrast",
-      "label": "High-contrast mode",
-      "group": "Accessibility",
+      "id": "show_cosmetics",
+      "label": "Show Cosmetics",
+      "group": "Display",
       "choices": [
         {
           "label": "Off",
           "set": {
-            "gpu.d3d12/high_contrast": "false"
+            "heavy_weapon/show_cosmetics": "false"
           }
         },
         {
           "label": "On",
           "set": {
-            "gpu.d3d12/high_contrast": "true"
+            "heavy_weapon/show_cosmetics": "true"
           }
         }
       ],
       "defaults": {
-        "gpu.d3d12/high_contrast": "false"
+        "heavy_weapon/show_cosmetics": "true"
+      }
+    },
+    {
+      "id": "show_fps",
+      "label": "FPS counter",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/show_fps": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/show_fps": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/show_fps": "true"
+      }
+    },
+    {
+      "id": "show_clock",
+      "label": "Show Clock",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/show_clock": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/show_clock": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/show_clock": "true"
+      }
+    },
+    {
+      "id": "show_ticker",
+      "label": "Show Heavy Weapon Daily",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/show_ticker": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/show_ticker": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/show_ticker": "true"
+      }
+    },
+    {
+      "id": "show_active_matches",
+      "label": "Show Active Matches",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/show_active_matches": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/show_active_matches": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/show_active_matches": "true"
+      }
+    },
+    {
+      "id": "show_credits",
+      "label": "Show Welcome and Credits",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/show_credits": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/show_credits": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/show_credits": "true"
+      }
+    },
+    {
+      "id": "show_challenges",
+      "label": "Show Challenges",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/show_challenges": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/show_challenges": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/show_challenges": "true"
+      }
+    },
+    {
+      "id": "show_unlock_notices",
+      "label": "Show Unlock Notifications",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/show_unlock_notices": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/show_unlock_notices": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/show_unlock_notices": "true"
+      }
+    },
+    {
+      "id": "menu_extras",
+      "label": "Main menu extras",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/menu_extras": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/menu_extras": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/menu_extras": "true"
       }
     },
     {
@@ -407,201 +549,59 @@
       }
     },
     {
-      "id": "show_fps",
-      "label": "FPS counter",
-      "group": "Display",
+      "id": "color_vision",
+      "label": "Color-vision support",
+      "group": "Accessibility",
       "choices": [
         {
           "label": "Off",
           "set": {
-            "heavy_weapon/show_fps": "false"
+            "gpu.d3d12/color_vision": "0"
           }
         },
         {
-          "label": "On",
+          "label": "Deuteranopia",
           "set": {
-            "heavy_weapon/show_fps": "true"
+            "gpu.d3d12/color_vision": "1"
+          }
+        },
+        {
+          "label": "Protanopia",
+          "set": {
+            "gpu.d3d12/color_vision": "2"
+          }
+        },
+        {
+          "label": "Tritanopia",
+          "set": {
+            "gpu.d3d12/color_vision": "3"
           }
         }
       ],
       "defaults": {
-        "heavy_weapon/show_fps": "true"
+        "gpu.d3d12/color_vision": "0"
       }
     },
     {
-      "id": "show_cosmetics",
-      "label": "Show Cosmetics",
-      "group": "Display",
+      "id": "high_contrast",
+      "label": "High-contrast mode",
+      "group": "Accessibility",
       "choices": [
         {
           "label": "Off",
           "set": {
-            "heavy_weapon/show_cosmetics": "false"
+            "gpu.d3d12/high_contrast": "false"
           }
         },
         {
           "label": "On",
           "set": {
-            "heavy_weapon/show_cosmetics": "true"
+            "gpu.d3d12/high_contrast": "true"
           }
         }
       ],
       "defaults": {
-        "heavy_weapon/show_cosmetics": "true"
-      }
-    },
-    {
-      "id": "menu_extras",
-      "label": "Main menu extras",
-      "group": "Display",
-      "choices": [
-        {
-          "label": "Off",
-          "set": {
-            "heavy_weapon/menu_extras": "false"
-          }
-        },
-        {
-          "label": "On",
-          "set": {
-            "heavy_weapon/menu_extras": "true"
-          }
-        }
-      ],
-      "defaults": {
-        "heavy_weapon/menu_extras": "true"
-      }
-    },
-    {
-      "id": "show_clock",
-      "label": "Show Clock",
-      "group": "Display",
-      "choices": [
-        {
-          "label": "Off",
-          "set": {
-            "heavy_weapon/show_clock": "false"
-          }
-        },
-        {
-          "label": "On",
-          "set": {
-            "heavy_weapon/show_clock": "true"
-          }
-        }
-      ],
-      "defaults": {
-        "heavy_weapon/show_clock": "true"
-      }
-    },
-    {
-      "id": "show_ticker",
-      "label": "Show Heavy Weapon Daily",
-      "group": "Display",
-      "choices": [
-        {
-          "label": "Off",
-          "set": {
-            "heavy_weapon/show_ticker": "false"
-          }
-        },
-        {
-          "label": "On",
-          "set": {
-            "heavy_weapon/show_ticker": "true"
-          }
-        }
-      ],
-      "defaults": {
-        "heavy_weapon/show_ticker": "true"
-      }
-    },
-    {
-      "id": "show_challenges",
-      "label": "Show Challenges",
-      "group": "Display",
-      "choices": [
-        {
-          "label": "Off",
-          "set": {
-            "heavy_weapon/show_challenges": "false"
-          }
-        },
-        {
-          "label": "On",
-          "set": {
-            "heavy_weapon/show_challenges": "true"
-          }
-        }
-      ],
-      "defaults": {
-        "heavy_weapon/show_challenges": "true"
-      }
-    },
-    {
-      "id": "show_active_matches",
-      "label": "Show Active Matches",
-      "group": "Display",
-      "choices": [
-        {
-          "label": "Off",
-          "set": {
-            "heavy_weapon/show_active_matches": "false"
-          }
-        },
-        {
-          "label": "On",
-          "set": {
-            "heavy_weapon/show_active_matches": "true"
-          }
-        }
-      ],
-      "defaults": {
-        "heavy_weapon/show_active_matches": "true"
-      }
-    },
-    {
-      "id": "show_credits",
-      "label": "Show Welcome and Credits",
-      "group": "Display",
-      "choices": [
-        {
-          "label": "Off",
-          "set": {
-            "heavy_weapon/show_credits": "false"
-          }
-        },
-        {
-          "label": "On",
-          "set": {
-            "heavy_weapon/show_credits": "true"
-          }
-        }
-      ],
-      "defaults": {
-        "heavy_weapon/show_credits": "true"
-      }
-    },
-    {
-      "id": "show_unlock_notices",
-      "label": "Show Unlock Notifications",
-      "group": "Display",
-      "choices": [
-        {
-          "label": "Off",
-          "set": {
-            "heavy_weapon/show_unlock_notices": "false"
-          }
-        },
-        {
-          "label": "On",
-          "set": {
-            "heavy_weapon/show_unlock_notices": "true"
-          }
-        }
-      ],
-      "defaults": {
-        "heavy_weapon/show_unlock_notices": "true"
+        "gpu.d3d12/high_contrast": "false"
       }
     },
     {
