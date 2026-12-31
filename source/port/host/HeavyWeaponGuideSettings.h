@@ -1,4 +1,5 @@
 #pragma once
+#include "hw_key_layout.h"
 #include <SDL3/SDL_video.h>
 #include "guide/guide-source/lang/guide_fonts.h"
 // Heavy Weapon's Game Settings page, laid out like UNO 2.0.1's (same category
@@ -130,7 +131,7 @@ class GuideSettings {
     if (auto it = draft_.find(r.key); it != draft_.end()) value = it->second;
     if (!Editable(f)) {
       // Fixed by a launch option: show the choice's name, not the stored value.
-      std::string shown = value;
+      std::string shown = keys::IsKeySetting(key) ? keys::ToLayout(value) : value;
       if (key == "heavy_weapon_display.language") {
         shown = "System language";
         for (const auto code : guide_lang::kCodes)
@@ -254,8 +255,10 @@ class GuideSettings {
       }
       return;
     }
+    const bool keyed = keys::IsKeySetting(key);
+    if (keyed) value = keys::ToLayout(value);
     if (type == rex::SettingType::kString && menu.TextField(name, &value, 96))
-      set(std::move(value));
+      set(keyed ? keys::FromLayout(value) : std::move(value));
   }
 
   void Save() {

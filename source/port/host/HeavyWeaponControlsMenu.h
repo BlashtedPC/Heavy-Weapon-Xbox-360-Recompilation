@@ -1,5 +1,6 @@
 #pragma once
 #include "HeavyWeaponControls.h"
+#include "hw_key_layout.h"
 #include <rexglue_guide/guide.h>
 namespace heavy_weapon::controls {
 inline void DrawControls(rexglue_guide::Menu& menu,std::string& status) {
@@ -21,9 +22,9 @@ inline void DrawControls(rexglue_guide::Menu& menu,std::string& status) {
  const auto reserved=ReservedGuideKey(settings);
  for(const auto& item:kBindings) {
   const auto row=bindings.FindBySetting(item.key);if(!row)continue;
-  auto text=Format(bindings.GetSources(*row));
+  auto text=keys::ToLayout(Format(bindings.GetSources(*row)));
   if(menu.TextField(item.label,&text,96)){
-   status=ApplyBinding(settings,bindings,item,text,reserved);if(status.empty())save();
+   status=ApplyBinding(settings,bindings,item,keys::FromLayout(text),reserved);if(status.empty())save();
   }
  }
  if(!status.empty())menu.Text(status,status=="Saved."?Tone::kDim:Tone::kError);

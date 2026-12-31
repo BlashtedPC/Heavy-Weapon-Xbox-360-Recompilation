@@ -304,13 +304,22 @@ bool NameAnyController(Bytes& d) {
 }
 
 // Two key caps, A and D, side by side: the Change Mode picture (left and right) while on a keyboard.
-bool MoveKeys(int w, int h, Bytes& out) {
+bool MoveKeys(int w, int h, std::string_view prompts, Bytes& out) {
+  // "keyboard|X|Y|LT|RT|left|right": the last two are the move keys as this keyboard names them.
+  std::string keys[2]{"A", "D"};
+  if (const auto last = prompts.rfind('|'); last != std::string_view::npos) {
+    const auto before = prompts.rfind('|', last - 1);
+    if (before != std::string_view::npos && std::count(prompts.begin(), prompts.end(), '|') >= 6) {
+      keys[0] = std::string(prompts.substr(before + 1, last - before - 1));
+      keys[1] = std::string(prompts.substr(last + 1));
+    }
+  }
   Bytes to(std::size_t(w) * h * 4, 0);
   const int side = std::min(w / 2, h);
   for (int n = 0; n < 2; ++n) {
     Bytes png;
     int cw = 0, ch = 0, c = 0;
-    if (!KeyCap(n ? "D" : "A", png)) return false;
+    if (!KeyCap(keys[n], png)) return false;
     auto* cap = stbi_load_from_memory(png.data(), int(png.size()), &cw, &ch, &c, 4);
     if (!cap) return false;
     const int left = n ? w - side : 0, top = (h - side) / 2;
@@ -400,7 +409,7 @@ bool Rebuild(Bytes& d, bool mute, const Mods& mods, std::string_view prompts) {
     } else if (name == kLeftRight && prompts.starts_with("keyboard")) {
       Bytes png;
       int w = 0, h = 0, c = 0;
-      if (stbi_info_from_memory(d.data() + at, int(size), &w, &h, &c) && MoveKeys(w, h, png)) replace(png);
+      if (stbi_info_from_memory(d.data() + at, int(size), &w, &h, &c) && MoveKeys(w, h, prompts, png)) replace(png);
     } else if (name == kPadCross && prompts.starts_with("keyboard")) {
       Bytes png;
       int w = 0, h = 0, c = 0;
@@ -484,7 +493,7 @@ std::vector<std::vector<unsigned char>> PromptPictures(const fs::path& game, std
       if (name != "Images\\X360\\" + std::string(kNames[n]) + ".png") continue;
       Bytes png(d.begin() + std::ptrdiff_t(at), d.begin() + std::ptrdiff_t(at + size)), cap, fitted;
       if (name == kLeftRight && prompts.starts_with("keyboard")) {
-        if (MoveKeys(32, 21, fitted)) png = fitted;
+        if (MoveKeys(32, 21, prompts, fitted)) png = fitted;
       } else if (name == kPadCross && prompts.starts_with("keyboard")) {
         if (ArrowKeys(21, 21, fitted)) png = fitted;
       } else if (const auto bound = BoundKey(name, prompts); !bound.empty()) {

@@ -1,6 +1,7 @@
 #include <cstdlib>
 #include "../host/guide/guide-source/lang/guide_lang.h"
 #include "hw_live_prompts.h"
+#include "hw_key_layout.h"
 #include <fstream>
 #include <SDL3/SDL_hints.h>
 #include <rex/app/title_app.h>
@@ -315,8 +316,10 @@ class HeavyWeaponApp : public rex::app::TitleApp {
     for(const auto* bind:{"hid.keybind_x","hid.keybind_y","hid.keybind_left_trigger","hid.keybind_right_trigger"}){
       const auto set=REX_SETTINGS().Find(bind);
       const auto keys=set?std::string(set.value()->GetText()):std::string();
-      keyboard+="|"+keys.substr(0,keys.find(','));
+      keyboard+="|"+heavy_weapon::keys::CapName(keys.substr(0,keys.find(',')));
     }
+    // And the two keys that move left and right, for the Change Mode picture.
+    keyboard+="|"+heavy_weapon::keys::CapName("A")+"|"+heavy_weapon::keys::CapName("D");
     if(prompts=="keyboard")prompts=keyboard;
     if(chosen=="auto")live_prompts::Start(game,prompts,keyboard);
     const auto overlay=skins::Prepare(game, app_root/"cache", stock_music_muted_,

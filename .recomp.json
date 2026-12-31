@@ -13,6 +13,13 @@
   "original": {
     "serial": "58410810"
   },
+  "launchers": [
+    {
+      "path": "recomplauncher.json",
+      "in": "repo",
+      "format": "RecompLauncher"
+    }
+  ],
   "maintainers": [
     {
       "name": "BlashtedPC",
@@ -21,8 +28,8 @@
   ],
   "links": [
     {
-      "label": "Project",
-      "url": "https://github.com/BlashtedPC/Heavy-Weapon-Xbox-360-Recompilation"
+      "label": "Public releases",
+      "url": "https://github.com/BlashtedPC/Heavy-Weapon-Xbox-360-Recompilation/releases"
     }
   ],
   "notes": "Requires the player's own Xbox 360 copy of Heavy Weapon (title ID 58410810). No game files are included."

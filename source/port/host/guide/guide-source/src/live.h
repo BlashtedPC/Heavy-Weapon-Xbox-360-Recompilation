@@ -29,6 +29,7 @@ void NotifySigninChanged();
 // XShowGamerCardUI from the title: the Guide opens on that player's gamer
 // card, next frame. Any thread.
 void RequestGamercard(uint64_t xuid);
+void RequestPlayerReview();
 // The title asked to sign in (XamShowSigninUI): opens the Guide's sign-in screen.
 void RequestSignIn();
 // Open this title's achievements page on the Guide's UI thread.

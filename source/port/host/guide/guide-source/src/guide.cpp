@@ -45,6 +45,7 @@ namespace {
 // The XUID of the gamer card a title asked for (XShowGamerCardUI), until the
 // Guide opens on it; 0 for none.
 std::atomic<uint64_t> g_gamercard_request{0};
+std::atomic<bool> g_review_request{false};
 std::atomic<bool> g_signin_request{false};
 std::atomic<int> g_achievements_request{-1};
 std::atomic<int> g_friends_request{-1};
@@ -444,6 +445,10 @@ void GuideDialog::OnDraw(ImGuiIO& io) {
   }
   const uint64_t requested_gamercard = g_gamercard_request.exchange(0);
   if (requested_gamercard) ShowTitleGamercard(requested_gamercard);
+  if (g_review_request.exchange(false)) {
+    if (screen_ == Screen::kClosed) OpenFor(0, -1);
+    NotSupported("Send Feedback", "RexLiveless does not currently support sending player feedback.");
+  }
   const bool opened_gamercard = requested_gamercard && screen_ == Screen::kGuide;
   if (g_signin_request.exchange(false)) ShowTitleSignIn();
   if (screen_ != Screen::kSignIn) {
@@ -734,6 +739,10 @@ bool IsOpen() {
 
 bool SignedIn(int user) {
   return live::Snapshot(user).signed_in;
+}
+
+void live::RequestPlayerReview() {
+  g_review_request = true;
 }
 
 void live::RequestGamercard(uint64_t xuid) {

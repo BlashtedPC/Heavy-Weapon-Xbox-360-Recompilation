@@ -43,6 +43,8 @@
 - **Wii Remote and Nunchuk**, **GameCube and WaveBird** through a compatible USB adapter, **Xbox Adaptive Controller**, and **PlayStation Access controller**.
 - **VR virtual screen:** Play Heavy Weapon on an optional virtual screen with OpenXR headsets, with controller, hand pinch, or gaze pointing.
 - Fine-tune the picture with full-screen or windowed mode, DirectX 12 (recommended) or Vulkan rendering, standard FXAA (off by default), VSync, variable refresh rate on displays that support it (auto-enabled), 60 FPS gameplay, and render resolutions up to 8K.
+- On ultrawide (21:9, 32:9) and 4:3 screens the game keeps its 16:9 picture with black bars, undistorted.
+- Key names on screen and in the key settings follow your own keyboard layout.
 - Color-vision options include settings for deuteranopia, protanopia, and tritanopia, along with mono audio and high contrast modes.
 
 <h2 align="center">Miscellaneous Additions</h2>

@@ -895,9 +895,8 @@ int ReceiveDatagram(Sock& s, uint8_t* buf, uint32_t len, uint32_t from_ptr, uint
     }
     if (!relayed && HandleProbe(s, payload, payload_size, src)) {
       if (Readable(s.fd, 0)) continue;
-      WriteAddr(from_ptr, 0, 0);
-      if (uint8_t* fl = At(fromlen_ptr)) Store32(fl, 16);
-      return 0;
+      t_last_error = kWsaEWouldBlock;
+      return -1;
     }
     uint16_t sender_title_port = 0;
     const size_t header_size = ParseHeader(payload, payload_size, &sender, &kid, &sequence, &sender_title_port);
@@ -939,13 +938,11 @@ int ReceiveDatagram(Sock& s, uint8_t* buf, uint32_t len, uint32_t from_ptr, uint
       if (uint8_t* fl = At(fromlen_ptr)) Store32(fl, 16);
       return int(copy);
     }
-    // Dropped one. Titles only read after select() said there's data and
-    // treat an error then as fatal, so hand over an empty datagram when
-    // nothing else is waiting.
+    // Dropped one. An empty datagram would be read as a real packet holding whatever was left in the title's
+    // buffer (it crashed Full Auto and The Outfit), so say "would block" when nothing else is waiting.
     if (!Readable(s.fd, 0)) {
-      WriteAddr(from_ptr, 0, 0);
-      if (uint8_t* fl = At(fromlen_ptr)) Store32(fl, 16);
-      return 0;
+      t_last_error = kWsaEWouldBlock;
+      return -1;
     }
   }
 }

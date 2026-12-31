@@ -180,6 +180,14 @@ extern "C" REX_FUNC(__imp__XamShowGamerCardUIForXUID) {
   SetResult(ctx, 0);
 }
 
+// XamShowPlayerReviewUI(user_index, XUID): the title's "Player Review". The
+// runtime's is a stub; RexLiveless can't take feedback yet, so say that.
+extern "C" REX_FUNC(__imp__XamShowPlayerReviewUI) {
+  GUIDE_TRACE("XamShowPlayerReviewUI");
+  rexglue_guide::live::RequestPlayerReview();
+  SetResult(ctx, 0);
+}
+
 // XamShowSigninUI(unk, mask): the title's "sign in" prompt (the Leaderboards
 // logon page opens it). With no account signed in it opens the Guide's sign-in
 // screen, which tells the title the system UI is up and, once it closes, that
