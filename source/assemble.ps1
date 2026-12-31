@@ -19,7 +19,14 @@ try {
         }
     }
 } finally { $zip.Dispose(); $sha.Dispose() }
-$csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-& $csc -nologo -optimize -target:exe "-out:$PSScriptRoot\heavy_weapon_prepare.exe" "$PSScriptRoot\prepare\HeavyWeaponPrepare.cs"
-if ($LASTEXITCODE) { throw 'The launcher helper did not compile.' }
+$llvm = Join-Path $env:ProgramFiles 'LLVM\bin'
+if (!(Test-Path (Join-Path $llvm 'clang-cl.exe'))) { throw 'Install LLVM (clang-cl) to compile the launcher helper, from a Developer PowerShell.' }
+Push-Location "$PSScriptRoot\prepare"
+try {
+    & "$llvm\llvm-rc.exe" -FO helper.res HeavyWeaponPrepare.rc
+    if ($LASTEXITCODE) { throw 'The launcher helper resource did not compile.' }
+    & "$llvm\clang-cl.exe" -nologo -O2 -MT -EHsc -utf-8 -std:c++17 HeavyWeaponPrepare.cpp helper.res "-Fe$PSScriptRoot\heavy_weapon_prepare.exe" -link user32.lib -SUBSYSTEM:CONSOLE -MANIFEST:EMBED "-MANIFESTUAC:level='asInvoker' uiAccess='false'"
+    if ($LASTEXITCODE) { throw 'The launcher helper did not compile.' }
+    Remove-Item helper.res, *.obj -ErrorAction SilentlyContinue
+} finally { Pop-Location }
 Write-Host 'Source matches the release. Run "Setup Heavy Weapon.cmd".'
