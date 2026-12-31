@@ -26,7 +26,7 @@
 - Take on optional rotating challenges **Friday, Saturday, and Sunday, from 6 p.m. to midnight local time**. A running challenge shows at the lower left of the main menu.
 - Progress from level 1 to 100, earning experience from your score, missions and games, and show your level and prestige while you wait in the lobby.
 - Reach level 100 to automatically advance to the next Prestige and start back at level 1 without losing any unlocks. Each of the 10 Prestige ranks unlocks a unique nameplate and lobby frame. Reach level 100 at Prestige 10 to earn **Master Prestige**, with a nameplate and lobby frame set with diamonds.
-- Keep a daily play streak to unlock more cosmetics. Seasonal challenges run all week, holiday cosmetics rotate throughout the year, and you can optionally display a country flag next to your name in lobbies. Play before **January 1, 2027** to earn a special **Founder’s frame and nameplate**. Rewards are cosmetic and never equip automatically.
+- Keep a daily play streak to unlock more cosmetics. Seasonal challenges run all week, holiday cosmetics rotate throughout the year, and you can optionally display a country flag next to your name in lobbies. Play before **March 1, 2027** to earn a special **Founder’s frame and nameplate**. Rewards are cosmetic and never equip automatically.
 
 <h2 align="center">Cosmetics, Custom Music, and Mod Support</h2>
 
@@ -163,4 +163,4 @@ This project does not connect to Xbox Live. Certain online features rely on serv
 
 <p align="center">Building from source</p>
 
-<p align="center">This repository contains the Heavy Weapon port source and build scripts. No original game is distributed. The source is in <code>source/</code>; see <code>docs/BUILDING.md</code> for the Windows build steps. It corresponds to the v1.0.3 Windows release. See <code>docs/THIRD_PARTY_NOTICES.md</code> for dependency and artwork notices.</p>
+<p align="center">This repository contains the Heavy Weapon port source and build scripts. No original game is distributed. The source is in <code>source/</code>; see <code>docs/BUILDING.md</code> for the Windows build steps. It corresponds to the v1.1.0 Windows release. See <code>docs/THIRD_PARTY_NOTICES.md</code> for dependency and artwork notices.</p>

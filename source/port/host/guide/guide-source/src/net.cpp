@@ -353,6 +353,8 @@ uint32_t TokenFor(const XnAddr& addr, const Kid& kid) {
       observed_ports = peer.observed_ports;
     }
   }
+  // An address ending in .255 is sent as a broadcast, so it is never handed to a player.
+  if ((g_next_token & 0xFF) == 0xFF) g_next_token += 2;  // .255, then .0
   const uint32_t token = g_next_token++;
   g_peers[token] = {addr, kid, observed_ip, observed_ports};
   return token;

@@ -32,7 +32,7 @@ struct Cosmetic {
 // The first of each slot is what everyone starts with.
 inline constexpr std::array kCosmetics{
     Cosmetic{"plate.recruit", "Recruit", "Yours from the start", Slot::kNameplate, 0x39492B, 0xB9C99A},
-    Cosmetic{"plate.founder", "Founder", "Play before January 1, 2027", Slot::kNameplate, 0x5A3A14, 0xE0A959},
+    Cosmetic{"plate.founder", "Founder", "Play before March 1, 2027", Slot::kNameplate, 0x5A3A14, 0xE0A959},
     Cosmetic{"plate.streak", "Seven Days Straight", "Play 7 days in a row", Slot::kNameplate, 0x20354F, 0x7FB4F0},
     Cosmetic{"plate.weekend", "Weekend Gunner", "Finish a weekend challenge", Slot::kNameplate, 0x3B1F4F, 0xD79BF2},
     Cosmetic{"plate.holiday", "Holiday Cheer", "Play between Thanksgiving and December 25", Slot::kNameplate, 0x5B1417, 0x8FE08A},
@@ -54,7 +54,7 @@ inline constexpr std::array kCosmetics{
     Cosmetic{"plate.master", "Diamond", "Master Prestige", Slot::kNameplate, 0x13333F, 0xD8FAFF},
 
     Cosmetic{"frame.standard", "Steel", "Yours from the start", Slot::kFrame, 0x6E747C, 0xB8BEC6},
-    Cosmetic{"frame.founder", "Founder", "Play before January 1, 2027", Slot::kFrame, 0x8C5A20, 0xF0C070},
+    Cosmetic{"frame.founder", "Founder", "Play before March 1, 2027", Slot::kFrame, 0x8C5A20, 0xF0C070},
     Cosmetic{"frame.prestige1", "Prestige I", "Reach Prestige 1", Slot::kFrame, 0x4A4A4A, 0xEDEDED},
     Cosmetic{"frame.prestige2", "Prestige II", "Reach Prestige 2", Slot::kFrame, 0x274B2A, 0x8CE08F},
     Cosmetic{"frame.prestige3", "Prestige III", "Reach Prestige 3", Slot::kFrame, 0x1E4A52, 0x7FE3EE},
@@ -165,7 +165,7 @@ struct Today {
     const unsigned first = unsigned((weekday + 35 - (day_of_month - 1) % 7) % 7);  // weekday of November 1
     return day_of_month >= 1 + (4 + 7 - first) % 7 + 21;
   }
-  bool founder() const { return year < 2027; }
+  bool founder() const { return year < 2027 || (year == 2027 && month < 3); }  // before March 1, 2027
   std::string_view holiday_plate() const {
     const unsigned d = month * 100 + day_of_month;
     if (d >= 101 && d <= 103) return "plate.newyear";
