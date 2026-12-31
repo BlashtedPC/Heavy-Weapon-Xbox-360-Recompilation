@@ -5,7 +5,7 @@ param(
     [string]$SdkZip,
     [string]$XexTool,       # another XexTool to use instead of the included one
     [string]$InstallRoot,   # where to build; default: Installed, next to this package
-    [ValidateRange(0,4)][int]$Jobs = 0,
+    [ValidateRange(0,32)][int]$Jobs = 0,
     [switch]$AcceptVsLicense,      # install missing Microsoft build tools
     [switch]$PromptForBuildTools   # ask first when run by hand
 )
@@ -151,13 +151,21 @@ if (!$env:INCLUDE) { throw 'The Visual Studio build environment could not be loa
 foreach ($name in 'REXSDK_DIR', 'rexglue_DIR', 'CMAKE_TOOLCHAIN_FILE', 'SDL3_DIR') { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
 if (!$Jobs) {
     $freeGB = (Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB
-    $Jobs = [int][Math]::Max(1, [Math]::Min(4, [Math]::Floor(($freeGB - 4) / 2.5)))
+    # One job per processor thread, as far as free memory allows (about 2.5 GB each, 4 GB left for Windows).
+    $Jobs = [int][Math]::Max(1, [Math]::Min([Math]::Min(32, [Environment]::ProcessorCount), [Math]::Floor(($freeGB - 4) / 2.5)))
 }
 $sdkArg = $sdk.Replace('\', '/')
 $obj = Join-Path $install 'obj'
 Invoke-Step 'Preparing the build' $cmake @('-S', (Join-Path $install 'port'), '-B', $obj, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
     "-DCMAKE_MAKE_PROGRAM=$ninja", "-DCMAKE_CXX_COMPILER=$($clang.Replace('\','/'))", "-DCMAKE_PREFIX_PATH=$sdkArg", "-DHEAVY_WEAPON_SDK_ROOT=$sdkArg")
-Invoke-Step "Compiling Heavy Weapon with $Jobs job(s); this may take a couple minutes" $cmake @('--build', $obj, '--target', 'heavy_weapon', '--parallel', "$Jobs")
+try {
+    Invoke-Step "Compiling Heavy Weapon with $Jobs job(s); this may take a couple minutes" $cmake @('--build', $obj, '--target', 'heavy_weapon', '--parallel', "$Jobs")
+} catch {
+    if ($Jobs -le 1) { throw }
+    # Usually memory running short. What was already built is kept.
+    $Jobs = [int][Math]::Floor($Jobs / 2)
+    Invoke-Step "Trying again with $Jobs job(s)" $cmake @('--build', $obj, '--target', 'heavy_weapon', '--parallel', "$Jobs")
+}
 
 $app = Join-Path $install 'app'
 if (Test-Path -LiteralPath $app) {

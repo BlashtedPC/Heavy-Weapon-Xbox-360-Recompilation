@@ -334,6 +334,22 @@ bool MoveKeys(int w, int h, Bytes& out) {
 }
 
 constexpr std::string_view kLeftRight = "Images\\X360\\dpad_left_right.png";
+constexpr std::string_view kPadCross = "Images\\X360\\dpad.png";
+
+// The four arrow keys, as they sit on a keyboard: the d-pad picture ("navigate menus") while on one.
+bool ArrowKeys(int w, int h, Bytes& out) {
+  Bytes to(std::size_t(w) * h * 4, 0);
+  const int key = std::min(w / 3, h / 2), left = (w - 3 * key) / 2, top = (h - 2 * key) / 2;
+  const std::pair<int, int> places[]{{1, 0}, {0, 1}, {1, 1}, {2, 1}};
+  for (const auto& [column, row] : places)
+    for (int y = 0; y < key - 1; ++y)
+      for (int x = 0; x < key - 1; ++x) {
+        auto* p = &to[(std::size_t(top + row * key + y) * w + left + column * key + x) * 4];
+        p[0] = p[1] = p[2] = 236;
+        p[3] = 255;
+      }
+  return Encode(to.data(), w, h, out);
+}
 
 // XPR2: magic, header size, data size, count, then {type, offset, size, name offset}; offsets are from byte 12.
 // The port's own credits, ahead of the game's in every language: the same words as on the main menu.
@@ -385,6 +401,10 @@ bool Rebuild(Bytes& d, bool mute, const Mods& mods, std::string_view prompts) {
       Bytes png;
       int w = 0, h = 0, c = 0;
       if (stbi_info_from_memory(d.data() + at, int(size), &w, &h, &c) && MoveKeys(w, h, png)) replace(png);
+    } else if (name == kPadCross && prompts.starts_with("keyboard")) {
+      Bytes png;
+      int w = 0, h = 0, c = 0;
+      if (stbi_info_from_memory(d.data() + at, int(size), &w, &h, &c) && ArrowKeys(w, h, png)) replace(png);
     } else if (const auto bound = BoundKey(name, prompts); !bound.empty()) {
       Bytes cap, png;
       if (KeyCap(bound, cap) && Fit(cap, d.data() + at, int(size), png)) replace(png);
@@ -412,7 +432,7 @@ fs::path Prepare(const fs::path& game, const fs::path& cache, bool mute, const f
     const auto mods = FindMods(mod_folder, game, signature);
     const auto whole = std::ranges::find_if(mods, [](const auto& m) { return m.first.ends_with("resources.xpr"); });
     const auto source = whole != mods.end() ? whole->second : game / "resources" / "resources.xpr";
-    const std::string key = std::string(mute ? "music-" : "-") + std::string(prompts) + "-plain2 " +
+    const std::string key = std::string(mute ? "music-" : "-") + std::string(prompts) + "-plain3 " +
                             std::to_string(fs::file_size(source)) + " " + std::to_string(std::hash<std::string>{}(signature));
     const auto folder = cache / "overlay";
     const auto stamp = cache / "overlay-made-for.txt";
@@ -448,7 +468,7 @@ fs::path Prepare(const fs::path& game, const fs::path& cache, bool mute, const f
 const std::vector<ModFile>& ModReport() { return mod_report; }
 
 std::vector<std::vector<unsigned char>> PromptPictures(const fs::path& game, std::string_view prompts) {
-  static constexpr std::string_view kNames[]{"A", "B", "X", "Y", "LT", "RT", "dpad_left_right"};
+  static constexpr std::string_view kNames[]{"A", "B", "X", "Y", "LT", "RT", "dpad_left_right", "dpad"};
   std::ifstream in(game / "resources" / "resources.xpr", std::ios::binary);
   const Bytes d{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
   std::vector<std::vector<unsigned char>> pictures(std::size(kNames));
@@ -465,6 +485,8 @@ std::vector<std::vector<unsigned char>> PromptPictures(const fs::path& game, std
       Bytes png(d.begin() + std::ptrdiff_t(at), d.begin() + std::ptrdiff_t(at + size)), cap, fitted;
       if (name == kLeftRight && prompts.starts_with("keyboard")) {
         if (MoveKeys(32, 21, fitted)) png = fitted;
+      } else if (name == kPadCross && prompts.starts_with("keyboard")) {
+        if (ArrowKeys(21, 21, fitted)) png = fitted;
       } else if (const auto bound = BoundKey(name, prompts); !bound.empty()) {
         if (KeyCap(bound, cap) && Fit(cap, png.data(), int(png.size()), fitted)) png = fitted;
       } else if (const auto own = Prompt(name, prompts.substr(0, prompts.find('|'))); !own.empty()) {

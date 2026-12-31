@@ -491,7 +491,7 @@ void GuideDialog::OnDraw(ImGuiIO& io) {
 }
 
 void GuideDialog::CrossGameInvite() {
-  if (cross_game_done_ || !backend_ || !config_.ready_for_sign_in || !config_.ready_for_sign_in()) return;
+  if (cross_game_done_ || !backend_ || !backend_->signed_in() || !config_.ready_for_sign_in || !config_.ready_for_sign_in()) return;
   const auto account = live::Snapshot();
   if (!account.signed_in || !account.connected) return;
   cross_game_done_ = true;

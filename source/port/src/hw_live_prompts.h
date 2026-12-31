@@ -27,7 +27,7 @@ constexpr int kSide = 21, kPitch = 256;
 struct State {
   std::map<std::string, Pictures> families;  // "keyboard", "xbox", "playstation", "switch", "steam"
   std::string shown, wanted;
-  std::vector<std::uint8_t*> at = std::vector<std::uint8_t*>(7, nullptr);
+  std::vector<std::uint8_t*> at = std::vector<std::uint8_t*>(8, nullptr);
   std::chrono::steady_clock::time_point searched{};
   bool on = false;
 };
