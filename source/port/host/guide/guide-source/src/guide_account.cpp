@@ -223,7 +223,7 @@ void GuideDialog::PumpSignedInFriends() {
     const sign_in_friends::Identity current{me.xuid, backend->auth_generation()};
     auto& sequence = sign_in_friends::Shared();
     const auto online = sequence.Take(backend.get(), current, backend->connected());
-    if (online && popups_ && !HideNotifications()) {
+    if (online && popups_) {
       ShowToast({.glyph = Glyph::kPeople, .line1 = me.gamertag, .line2 = sign_in_friends::OnlineLabel(*online)});
       sequence.MarkQueued(&toasts_.back(), {backend.get(), current});
     }

@@ -282,7 +282,9 @@ void GuideDialog::OnNotification(int user, const Notification& n) {
     QueueMailToast(user, n.from, {n.id});
     return;
   }
-  if (HideNotifications() && !n.from.empty()) return;  // RexLiveless's own notices still show
+  if (HideNotifications() &&
+      (n.kind == NotificationKind::kInvite || n.kind == NotificationKind::kFriendRequest))
+    return;
   Toast t;
   t.gamerpic = n.from.empty() ? -1 : n.from_gamerpic;
   if (n.from.empty()) t.glyph = Glyph::kInfo;
