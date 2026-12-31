@@ -65,6 +65,7 @@ class GuideDialog final : public rex::ui::DialogBase, public rex::ui::IUIEventLi
   void OnDraw(ImGuiIO& io);
   // guide.cpp -----------------------------------------------------------------
   void Startup();
+  void CrossGameInvite();  // records this game, then takes an invite another one left
   // A player's account, made the first time it's needed. Player 1's lives in
   // the data folder itself (as before there were players); 2-4 in player2..4
   // below it, so each remembers its own.
@@ -395,6 +396,7 @@ class GuideDialog final : public rex::ui::DialogBase, public rex::ui::IUIEventLi
   bool closing_ = false;
   bool drain_ = false;
   bool started_ = false;
+  bool cross_game_done_ = false;
   bool pad_ = false;
   PadStyle legend_pad_style_;
   bool sounds_ = true;

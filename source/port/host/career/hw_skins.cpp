@@ -303,6 +303,38 @@ bool NameAnyController(Bytes& d) {
   return changed;
 }
 
+// Two key caps, A and D, side by side: the Change Mode picture (left and right) while on a keyboard.
+bool MoveKeys(int w, int h, Bytes& out) {
+  Bytes to(std::size_t(w) * h * 4, 0);
+  const int side = std::min(w / 2, h);
+  for (int n = 0; n < 2; ++n) {
+    Bytes png;
+    int cw = 0, ch = 0, c = 0;
+    if (!KeyCap(n ? "D" : "A", png)) return false;
+    auto* cap = stbi_load_from_memory(png.data(), int(png.size()), &cw, &ch, &c, 4);
+    if (!cap) return false;
+    const int left = n ? w - side : 0, top = (h - side) / 2;
+    for (int y = 0; y < side; ++y)
+      for (int x = 0; x < side; ++x) {
+        float sum[4]{};
+        const int x0 = x * cw / side, x1 = (x + 1) * cw / side, y0 = y * ch / side, y1 = (y + 1) * ch / side;
+        for (int sy = y0; sy < y1; ++sy)
+          for (int sx = x0; sx < x1; ++sx) {
+            const auto* p = cap + (std::size_t(sy) * cw + sx) * 4;
+            for (int i = 0; i < 3; ++i) sum[i] += p[i] * p[3] / 255.f;
+            sum[3] += p[3];
+          }
+        auto* p = &to[(std::size_t(top + y) * w + left + x) * 4];
+        for (int i = 0; i < 3; ++i) p[i] = static_cast<unsigned char>(sum[3] > 0 ? std::min(255.f, sum[i] * 255.f / sum[3]) : 0);
+        p[3] = static_cast<unsigned char>(sum[3] / float((x1 - x0) * (y1 - y0)));
+      }
+    stbi_image_free(cap);
+  }
+  return Encode(to.data(), w, h, out);
+}
+
+constexpr std::string_view kLeftRight = "Images\\X360\\dpad_left_right.png";
+
 // XPR2: magic, header size, data size, count, then {type, offset, size, name offset}; offsets are from byte 12.
 // The port's own credits, ahead of the game's in every language: the same words as on the main menu.
 bool AddCredits(Bytes& xml) {
@@ -349,6 +381,10 @@ bool Rebuild(Bytes& d, bool mute, const Mods& mods, std::string_view prompts) {
       d[at + 0x30] = 0;  // Impulse Tracker global volume
       d[at + 0x31] = 0;  // and mix volume
       changed = true;
+    } else if (name == kLeftRight && prompts.starts_with("keyboard")) {
+      Bytes png;
+      int w = 0, h = 0, c = 0;
+      if (stbi_info_from_memory(d.data() + at, int(size), &w, &h, &c) && MoveKeys(w, h, png)) replace(png);
     } else if (const auto bound = BoundKey(name, prompts); !bound.empty()) {
       Bytes cap, png;
       if (KeyCap(bound, cap) && Fit(cap, d.data() + at, int(size), png)) replace(png);
@@ -376,7 +412,7 @@ fs::path Prepare(const fs::path& game, const fs::path& cache, bool mute, const f
     const auto mods = FindMods(mod_folder, game, signature);
     const auto whole = std::ranges::find_if(mods, [](const auto& m) { return m.first.ends_with("resources.xpr"); });
     const auto source = whole != mods.end() ? whole->second : game / "resources" / "resources.xpr";
-    const std::string key = std::string(mute ? "music-" : "-") + std::string(prompts) + "-plain1 " +
+    const std::string key = std::string(mute ? "music-" : "-") + std::string(prompts) + "-plain2 " +
                             std::to_string(fs::file_size(source)) + " " + std::to_string(std::hash<std::string>{}(signature));
     const auto folder = cache / "overlay";
     const auto stamp = cache / "overlay-made-for.txt";
@@ -412,7 +448,7 @@ fs::path Prepare(const fs::path& game, const fs::path& cache, bool mute, const f
 const std::vector<ModFile>& ModReport() { return mod_report; }
 
 std::vector<std::vector<unsigned char>> PromptPictures(const fs::path& game, std::string_view prompts) {
-  static constexpr std::string_view kNames[]{"A", "B", "X", "Y", "LT", "RT"};
+  static constexpr std::string_view kNames[]{"A", "B", "X", "Y", "LT", "RT", "dpad_left_right"};
   std::ifstream in(game / "resources" / "resources.xpr", std::ios::binary);
   const Bytes d{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
   std::vector<std::vector<unsigned char>> pictures(std::size(kNames));
@@ -427,14 +463,16 @@ std::vector<std::vector<unsigned char>> PromptPictures(const fs::path& game, std
     for (std::size_t n = 0; n < std::size(kNames); ++n) {
       if (name != "Images\\X360\\" + std::string(kNames[n]) + ".png") continue;
       Bytes png(d.begin() + std::ptrdiff_t(at), d.begin() + std::ptrdiff_t(at + size)), cap, fitted;
-      if (const auto bound = BoundKey(name, prompts); !bound.empty()) {
+      if (name == kLeftRight && prompts.starts_with("keyboard")) {
+        if (MoveKeys(32, 21, fitted)) png = fitted;
+      } else if (const auto bound = BoundKey(name, prompts); !bound.empty()) {
         if (KeyCap(bound, cap) && Fit(cap, png.data(), int(png.size()), fitted)) png = fitted;
       } else if (const auto own = Prompt(name, prompts.substr(0, prompts.find('|'))); !own.empty()) {
         if (Fit(own, png.data(), int(png.size()), fitted)) png = fitted;
       }
       int w = 0, h = 0, c = 0;
       if (auto* pixels = stbi_load_from_memory(png.data(), int(png.size()), &w, &h, &c, 4)) {
-        if (w == 21 && h == 21) pictures[n].assign(pixels, pixels + std::size_t(w) * h * 4);
+        if (w == (name == kLeftRight ? 32 : 21) && h == 21) pictures[n].assign(pixels, pixels + std::size_t(w) * h * 4);
         stbi_image_free(pixels);
       }
     }

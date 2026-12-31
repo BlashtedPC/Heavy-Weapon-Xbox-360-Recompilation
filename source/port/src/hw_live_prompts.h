@@ -1,6 +1,6 @@
 #pragma once
 // The game's button prompts change with whatever the player is using: keys or mouse, or the kind of controller.
-// The game loads each prompt picture once, as plain 21x21 ARGB with rows 256 bytes apart, so the port finds them in
+// The game loads each prompt picture once, as plain ARGB, 21 high (21 or 32 wide), with rows 256 bytes apart, so the port finds them in
 // the console's memory and redraws them there.
 #include <chrono>
 #include <cstdint>
@@ -27,7 +27,7 @@ constexpr int kSide = 21, kPitch = 256;
 struct State {
   std::map<std::string, Pictures> families;  // "keyboard", "xbox", "playstation", "switch", "steam"
   std::string shown, wanted;
-  std::vector<std::uint8_t*> at = std::vector<std::uint8_t*>(6, nullptr);
+  std::vector<std::uint8_t*> at = std::vector<std::uint8_t*>(7, nullptr);
   std::chrono::steady_clock::time_point searched{};
   bool on = false;
 };
@@ -44,11 +44,15 @@ inline void Start(const std::filesystem::path& game, const std::string& loaded, 
   state.on = true;
 }
 
+// All are kSide high; the left-and-right one is wider.
+inline int Width(const std::vector<unsigned char>& rgba) { return int(rgba.size() / (kSide * 4)); }
+
 // Whether the picture at `at` is the one shown now.
 inline bool Is(const std::uint8_t* at, const std::vector<unsigned char>& rgba) {
+  const int width = Width(rgba);
   for (int y = 0; y < kSide; ++y)
-    for (int x = 0; x < kSide; ++x) {
-      const auto* want = &rgba[std::size_t(y * kSide + x) * 4];
+    for (int x = 0; x < width; ++x) {
+      const auto* want = &rgba[std::size_t(y * width + x) * 4];
       const auto* have = at + y * kPitch + x * 4;
       if (have[0] != want[3] || (want[3] && std::memcmp(have + 1, want, 3))) return false;
     }
@@ -64,16 +68,17 @@ inline void Find(std::uint8_t* base) {
     if (state.at[n] || pictures[n].empty()) continue;
     // The most opaque, most varied four pixels of the picture, as they lie in memory.
     int best = -1, place = 0;
+    const int width = Width(pictures[n]);
     for (int y = 0; y < kSide; ++y)
-      for (int x = 0; x + 4 <= kSide; ++x) {
+      for (int x = 0; x + 4 <= width; ++x) {
         int score = 0;
         for (int i = 0; i < 4; ++i) {
-          const auto* p = &pictures[n][std::size_t(y * kSide + x + i) * 4];
+          const auto* p = &pictures[n][std::size_t(y * width + x + i) * 4];
           score += p[3] * 4 + (i && std::memcmp(p, p - 4, 3) ? 1000 : 0);
         }
-        if (score > best) best = score, place = y * kSide + x;
+        if (score > best) best = score, place = y * width + x;
       }
-    Mark mark{n, place / kSide * kPitch + place % kSide * 4, {}};
+    Mark mark{n, place / width * kPitch + place % width * 4, {}};
     for (int i = 0; i < 4; ++i) {
       const auto* p = &pictures[n][std::size_t(place + i) * 4];
       const std::uint8_t argb[4]{p[3], p[0], p[1], p[2]};
@@ -117,9 +122,10 @@ inline void Draw(std::uint8_t* base) {
       state.at[n] = nullptr;  // not there (any more); looked for again
       continue;
     }
+    const int width = Width(next[n]);
     for (int y = 0; y < kSide; ++y)
-      for (int x = 0; x < kSide; ++x) {
-        const auto* p = &next[n][std::size_t(y * kSide + x) * 4];
+      for (int x = 0; x < width; ++x) {
+        const auto* p = &next[n][std::size_t(y * width + x) * 4];
         const std::uint8_t argb[4]{p[3], p[0], p[1], p[2]};
         // The same memory appears three times; the graphics cache watches for writes through only one of
         // those views, so write through each.

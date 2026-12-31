@@ -15,6 +15,7 @@
 
 #include "uno_sent_requests.h"
 #include "uno_name_filter.h"
+#include "uno_cross_game.h"
 #include "guide_dialog.h"
 #include "live_sessions.h"
 #include "live_stats.h"
@@ -316,6 +317,28 @@ void GuideDialog::OpenNotification(const Notification& n) {
                    [this, n](int i) {
                      if (i == 1) backend_->Dismiss(n.id);
                      if (i != 0) return;
+                     std::string playing;
+                     for (const Friend& f : backend_->friends())
+                       if (f.profile.xuid == n.from_xuid) playing = f.title_id;
+                     if (const auto other = sessions::OtherGameOfInvite(n.session_id, playing); !other.empty()) {
+                       const auto game = cross_game::Find(other);
+                       if (!game || !config_.on_quit) {
+                         ShowMessage({"Game Invite", "The game for this invite isn't installed on this device, so you can't accept the invite.", {"OK"}});
+                         return;
+                       }
+                       ShowMessage({"Game Invite", "This game will close and the other one will start. Any progress since your last save will be lost.",
+                                    {"Join Game", "Cancel"}, 0, [this, n, account = backend_->me().xuid, other, game](int choice) {
+                                      if (choice != 0 || !backend_->signed_in() || backend_->me().xuid != account) return;
+                                      if (!cross_game::Leave(other, {n.session_id, n.from_xuid}, backend_->me().xuid) ||
+                                          !cross_game::Start(*game)) {
+                                        ShowMessage({"Game Invite", "The other game couldn't be started.", {"OK"}});
+                                        return;
+                                      }
+                                      backend_->Dismiss(n.id);
+                                      config_.on_quit();
+                                    }});
+                       return;
+                     }
                      std::string error;
                      if (n.session_id.empty() || !sessions::AcceptInvite(n.session_id, n.from_xuid, &error)) {
                        ShowMessage({"Game Invite", error.empty() ? "That game has ended." : error, {"OK"}});

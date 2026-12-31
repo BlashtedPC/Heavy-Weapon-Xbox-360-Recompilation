@@ -20,6 +20,8 @@
 #include <rex/settings_registry.h>
 
 #include "voice_settings.h"
+#include "uno_cross_game.h"
+#include "live_sessions.h"
 #include "audio.h"
 #include "guide_dialog.h"
 #include "HeavyWeaponToastGate.h"
@@ -485,6 +487,16 @@ void GuideDialog::OnDraw(ImGuiIO& io) {
   DrawServerWarning(ImGui::GetForegroundDrawList());
   DrawToasts(ImGui::GetForegroundDrawList(), dt);
   textures_.EndFrame();
+  CrossGameInvite();
+}
+
+void GuideDialog::CrossGameInvite() {
+  if (cross_game_done_ || !backend_ || !config_.ready_for_sign_in || !config_.ready_for_sign_in()) return;
+  const auto account = live::Snapshot();
+  if (!account.signed_in || !account.connected) return;
+  cross_game_done_ = true;
+  cross_game::RecordThisGame(sessions::OwnTitleId(), "Heavy Weapon");
+  sessions::ResumeCrossGameInvite();
 }
 
 void GuideDialog::Startup() {
