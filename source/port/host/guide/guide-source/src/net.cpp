@@ -1341,6 +1341,150 @@ XnAddr LocalXnAddr() {
   return a;
 }
 
+
+// ------------------------------------------------------- ping before joining --
+// The match list is drawn before anything is connected, so a host answers probes
+// on a port of its own and the lookup times them: straight to the host, and
+// through the relay for a router that drops packets nobody asked for.
+namespace {
+constexpr uint16_t kPingPort = 61013;  // the host's responder
+constexpr uint16_t kPongPort = 61014;  // where relayed answers to a lookup go
+
+std::vector<uint8_t> ProbeBytes(path_probe::Probe probe) {
+  uint8_t guest[path_probe::kAddressSize] = {};
+  LocalXnAddr().Write(guest);
+  std::memcpy(probe.sender.data(), guest, sizeof(guest));
+  const auto bytes = path_probe::Write(probe);
+  return {bytes.begin(), bytes.end()};
+}
+
+// One datagram, with the relay's header taken off (only the relay may add one).
+std::optional<path_probe::Probe> ReceiveProbe(native_t fd, const Relay& relay, sockaddr_in* from, bool* relayed) {
+  uint8_t buffer[256];
+  socklen_t from_size = sizeof(*from);
+  const int got = int(recvfrom(fd, reinterpret_cast<char*>(buffer), int(sizeof(buffer)), 0,
+                               reinterpret_cast<sockaddr*>(from), &from_size));
+  if (got <= 0) return std::nullopt;
+  const uint8_t* p = buffer;
+  size_t size = size_t(got);
+  *relayed = size >= kRelayHeaderSize && std::memcmp(p, "RXRL", 4) == 0;
+  if (*relayed) {
+    if (!relay.ok || from->sin_addr.s_addr != relay.addr.sin_addr.s_addr || from->sin_port != relay.addr.sin_port)
+      return std::nullopt;
+    p += kRelayHeaderSize;
+    size -= kRelayHeaderSize;
+  }
+  return path_probe::Read(p, size);
+}
+
+void AnswerPings() {
+  EnsureWinsock();
+  Sock socket;
+  socket.fd = ::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+  if (socket.fd == kBadNative) return;
+  sockaddr_in here = Native(htonl(INADDR_ANY), uint16_t(kPingPort + PortOffset()));
+  if (bind(socket.fd, reinterpret_cast<const sockaddr*>(&here), sizeof(here)) != 0) return;
+  SetNonBlocking(socket.fd, true);
+  int64_t registered = 0;
+  for (;;) {
+    const Relay relay = CurrentRelay();
+    if (relay.ok && NowUs() - registered > 5'000'000) {
+      RegisterWithRelay(socket.fd, kPingPort, relay);
+      registered = NowUs();
+    }
+    if (!Readable(socket.fd, 500)) continue;
+    sockaddr_in from{};
+    bool relayed = false;
+    auto probe = ReceiveProbe(socket.fd, relay, &from, &relayed);
+    if (!probe || probe->type != path_probe::Type::kPing) continue;
+    XnAddr asker;
+    asker.Read(probe->sender.data());
+    if (!ReadsProbes(asker)) continue;
+    probe->type = path_probe::Type::kPong;  // no bigger than what came in
+    const auto bytes = ProbeBytes(*probe);
+    if (relayed) {
+      SendViaRelay(socket.fd, relay, asker.Xuid(), probe->title_port, kPingPort, bytes.data(), bytes.size());
+    } else {
+      SendNative(socket.fd, bytes.data(), bytes.size(), from);
+    }
+  }
+}
+
+void StartAnsweringPings() {
+  static std::once_flag once;
+  std::call_once(once, [] { std::thread(AnswerPings).detach(); });
+}
+
+// Round trips in milliseconds to these hosts; empty where nothing answered (an
+// older build, or no path). Waits half a second at most.
+std::vector<std::optional<int>> MeasureHosts(const std::vector<std::optional<XnAddr>>& hosts) {
+  std::vector<std::optional<int>> direct(hosts.size()), viarelay(hosts.size());
+  EnsureWinsock();
+  Sock socket;
+  socket.fd = ::socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+  if (socket.fd == kBadNative) return direct;
+  SetNonBlocking(socket.fd, true);
+  const Relay relay = CurrentRelay();
+  if (relay.ok) RegisterWithRelay(socket.fd, kPongPort, relay);
+  const uint32_t nonce = std::random_device{}() & 0xFFFF0000u;
+
+  const int64_t start = NowUs();
+  int64_t next_send = start;
+  int sent = 0;
+  for (;;) {
+    const int64_t now = NowUs();
+    if (now - start > 500'000) break;
+    if (sent < 3 && now >= next_send) {
+      for (size_t i = 0; i < hosts.size() && i < 0x10000; ++i) {
+        if (!hosts[i] || !ReadsProbes(*hosts[i])) continue;
+        const XnAddr& host = *hosts[i];
+        const auto bytes = ProbeBytes({path_probe::Type::kPing, nonce | uint32_t(i), NowUs(), kPongPort, {}});
+        const uint16_t offset = host.port_online >= kBasePort ? uint16_t(host.port_online - kBasePort) : 0;
+        const uint16_t port = uint16_t(kPingPort + offset);
+        if (IsLocalAddress(host.ina)) {
+          SendNative(socket.fd, bytes.data(), bytes.size(), Native(htonl(INADDR_LOOPBACK), port));
+        } else {
+          if (host.ina) SendNative(socket.fd, bytes.data(), bytes.size(), Native(host.ina, port));
+          if (host.ina_online && host.ina_online != host.ina)
+            SendNative(socket.fd, bytes.data(), bytes.size(), Native(host.ina_online, port));
+          if (relay.ok) SendViaRelay(socket.fd, relay, host.Xuid(), kPingPort, kPongPort, bytes.data(), bytes.size());
+        }
+      }
+      ++sent;
+      next_send = now + 60'000;
+    }
+    if (Readable(socket.fd, 5)) {
+      sockaddr_in from{};
+      bool relayed = false;
+      const auto pong = ReceiveProbe(socket.fd, relay, &from, &relayed);
+      if (pong && pong->type == path_probe::Type::kPong && (pong->nonce & 0xFFFF0000u) == nonce) {
+        const size_t i = pong->nonce & 0xFFFFu;
+        const int64_t took = NowUs() - pong->sent_us;
+        if (i < hosts.size() && took >= 0 && took < 500'000) {
+          auto& best = (relayed ? viarelay : direct)[i];
+          const int ms = int(std::max<int64_t>(1, (took + 500) / 1000));
+          if (!best || ms < *best) best = ms;
+        }
+      }
+    }
+    // Stop early once every host that can answer has, preferably directly.
+    bool done = sent >= 2;
+    for (size_t i = 0; i < hosts.size() && done; ++i) {
+      if (hosts[i] && ReadsProbes(*hosts[i])) done = direct[i] || (viarelay[i] && NowUs() - start > 250'000);
+    }
+    if (done) break;
+  }
+  for (size_t i = 0; i < hosts.size(); ++i) {
+    if (!hosts[i] || !ReadsProbes(*hosts[i])) continue;
+    if (direct[i]) REXSYS_INFO("RexLiveless: a listed host answered directly in {} ms", *direct[i]);
+    else if (viarelay[i]) REXSYS_INFO("RexLiveless: a listed host answered through the relay in {} ms", *viarelay[i]);
+    else REXSYS_INFO("RexLiveless: a listed host did not answer in time");
+    if (!direct[i]) direct[i] = viarelay[i];
+  }
+  return direct;
+}
+}  // namespace
+
 }  // namespace rexglue_guide::net
 
 // ===================================================================== imports
@@ -1924,6 +2068,23 @@ extern "C" REX_FUNC(__imp__NetDll_XNetQosLookup) {
     }
   }
   // XNQOSINFO is 24 bytes; the game steps through the results by that.
+  // A player we're already exchanging packets with has a figure; the others are
+  // timed now. Nothing answering leaves the old stand-in figures.
+  std::vector<std::optional<int>> pings(count);
+  std::vector<std::optional<XnAddr>> unmet(count);
+  const uint8_t* addresses = At(Arg(ctx, 2));
+  for (uint32_t i = 0; i < consoles && addresses; ++i) {
+    const uint8_t* guest = At(Load32(addresses + 4 * i));
+    if (!guest) continue;
+    XnAddr host;
+    host.Read(guest);
+    if (!(pings[i] = g_paths.PingMs(MachineKey(host), NowUs()))) unmet[i] = host;
+  }
+  if (std::any_of(unmet.begin(), unmet.end(), [](const auto& h) { return h && ReadsProbes(*h); })) {
+    const auto measured = MeasureHosts(unmet);
+    for (uint32_t i = 0; i < count; ++i)
+      if (!pings[i]) pings[i] = measured[i];
+  }
   uint32_t size = 8 + 24 * count;
   for (const auto& d : data) size += uint32_t((d.size() + 7) & ~size_t(7));
   const uint32_t qos = REX_RUNTIME()->GetGuestHeap().SystemHeapAlloc(size);
@@ -1943,14 +2104,7 @@ extern "C" REX_FUNC(__imp__NetDll_XNetQosLookup) {
       std::memcpy(At(data_at), data[i].data(), data[i].size());
       data_at += uint32_t((data[i].size() + 7) & ~size_t(7));
     }
-    // Measured for a player we're already exchanging packets with; a host not
-    // yet connected to can't be timed, and gets the old figures.
-    std::optional<int> ping;
-    if (const uint8_t* guest = i < consoles && Arg(ctx, 2) ? At(Load32(At(Arg(ctx, 2)) + 4 * i)) : nullptr) {
-      XnAddr host;
-      host.Read(guest);
-      ping = g_paths.PingMs(MachineKey(host), NowUs());
-    }
+    const std::optional<int> ping = pings[i];
     Store16(info + 12, uint16_t(ping.value_or(30)));  // rtt min
     Store16(info + 14, uint16_t(ping.value_or(50)));  // rtt median
     Store32(info + 16, 8 * 1024 * 1024);
@@ -1986,6 +2140,7 @@ extern "C" REX_FUNC(__imp__NetDll_XNetQosListen) {
   const uint8_t* kid = At(Arg(ctx, 1));
   const uint8_t* data = At(Arg(ctx, 2));
   const uint32_t size = std::min<uint32_t>(Arg(ctx, 3), 1024);
+  if (kid) StartAnsweringPings();
   if (kid && (Arg(ctx, 5) & kSetData)) {
     rexglue_guide::sessions::PublishQos(kid, data ? std::vector<uint8_t>(data, data + size) : std::vector<uint8_t>());
   }
