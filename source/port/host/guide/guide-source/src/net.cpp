@@ -41,6 +41,7 @@
 #include "live_sessions.h"
 #include "voice.h"
 #include "voice_settings.h"
+#include "uno_path_probe.h"
 
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
@@ -724,6 +725,74 @@ bool ConnectTitleServer(Sock& s, const sockaddr_in& to) {
   return connected;
 }
 
+// ---------------------------------------------------------------- probes --
+
+constexpr uint16_t kCardPort = 61011;
+path_probe::Paths g_paths;
+// In abOnline after the account: this build reads probes.
+constexpr uint8_t kReadsProbesTag[8] = {'H', 'W', 'P', 'R', 0, 0, 0, 1};
+
+int64_t NowUs() {
+  return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+// One instance of the game, whichever session key it is using.
+uint64_t MachineKey(const XnAddr& a) {
+  uint64_t key = 0;
+  for (uint8_t b : a.enet) key = (key << 8) | b;
+  return (key << 16) | a.port_online;
+}
+
+// Only builds that mark themselves read probes; an older one would hand a probe
+// to the game.
+bool ReadsProbes(const XnAddr& a) {
+  return REX_RUNTIME() && REX_RUNTIME()->GetTitleID() == 0x58410810 && a.Xuid() &&
+         std::memcmp(a.online + 12, kReadsProbesTag, sizeof(kReadsProbesTag)) == 0;
+}
+
+void SendProbe(native_t fd, path_probe::Probe probe, const sockaddr_in& to) {
+  uint8_t guest[path_probe::kAddressSize] = {};
+  LocalXnAddr().Write(guest);
+  std::memcpy(probe.sender.data(), guest, sizeof(guest));
+  const auto bytes = path_probe::Write(probe);
+  SendNative(fd, bytes.data(), bytes.size(), to);
+}
+
+// Takes a probe off a title socket: answers a ping, records a pong. Only ones
+// from a player already known are heeded.
+bool HandleProbe(Sock& s, const uint8_t* data, size_t size, const sockaddr_in& src) {
+  auto probe = path_probe::Read(data, size);
+  if (!probe) return false;
+  XnAddr sender;
+  sender.Read(probe->sender.data());
+  uint32_t token = 0;
+  {
+    std::lock_guard lock(g_peers_mutex);
+    for (const auto& [t, peer] : g_peers) {
+      if (peer.addr.SameMachine(sender)) {
+        token = t;
+        break;
+      }
+    }
+  }
+  if (!token || !ReadsProbes(sender)) return true;
+  if (!IsLocalAddress(src.sin_addr.s_addr)) {
+    NoteObserved(token, src.sin_addr.s_addr, probe->title_port, ntohs(src.sin_port));
+  }
+  if (probe->type == path_probe::Type::kPing) {
+    probe->type = path_probe::Type::kPong;
+    probe->title_port = s.title_port;  // the port the ping reached
+    SendProbe(s.fd, *probe, src);
+  } else if (g_paths.Answered(MachineKey(sender), path_probe::Ports(s.title_port, probe->title_port), probe->nonce, probe->sent_us, NowUs())) {
+    static std::atomic<int> logged{0};
+    if (logged.fetch_add(1) < 4) {
+      REXSYS_INFO("RexLiveless: direct path to a player confirmed, {} ms",
+                  g_paths.PingMs(MachineKey(sender), NowUs()).value_or(0));
+    }
+  }
+  return true;
+}
+
 // A datagram for a peer, a broadcast, or a plain address.
 int SendDatagram(Sock& s, const uint8_t* data, uint32_t size, const GuestAddr& to) {
   const bool broadcast = to.addr == 0xFFFFFFFFu || (to.addr & 0xFFu) == 0xFFu;
@@ -758,7 +827,18 @@ int SendDatagram(Sock& s, const uint8_t* data, uint32_t size, const GuestAddr& t
       if (const uint16_t observed = ObservedPortFor(peer, to.port)) port = observed;
     }
     const Relay relay = CurrentRelay();
-    const bool relayed = UseRelay(peer, relay);
+    bool relayed = UseRelay(peer, relay);
+    // The game's own sockets only: probe the address these packets go to, and
+    // once it has answered, send them there alone.
+    if (s.title_port != kCardPort && ReadsProbes(peer.addr) && !(relayed && ForceRelay())) {
+      const uint64_t machine = MachineKey(peer.addr);
+      const int64_t now = NowUs();
+      uint32_t nonce = 0;
+      if (g_paths.Due(machine, path_probe::Ports(s.title_port, to.port), now, &nonce)) {
+        SendProbe(s.fd, {path_probe::Type::kPing, nonce, now, s.title_port, {}}, Native(ip, port));
+      }
+      if (relayed && g_paths.Direct(machine, path_probe::Ports(s.title_port, to.port), now)) relayed = false;
+    }
     if (!(relayed && ForceRelay()) &&
         SendNative(s.fd, packet.data(), packet.size(), Native(ip, port)) < 0 && !relayed) {
       t_last_error = NativeError();
@@ -812,6 +892,12 @@ int ReceiveDatagram(Sock& s, uint8_t* buf, uint32_t len, uint32_t from_ptr, uint
       from_port = uint16_t((payload[14] << 8) | payload[15]);  // the sender's title port
       payload += kRelayHeaderSize;
       payload_size -= uint32_t(kRelayHeaderSize);
+    }
+    if (!relayed && HandleProbe(s, payload, payload_size, src)) {
+      if (Readable(s.fd, 0)) continue;
+      WriteAddr(from_ptr, 0, 0);
+      if (uint8_t* fl = At(fromlen_ptr)) Store32(fl, 16);
+      return 0;
     }
     uint16_t sender_title_port = 0;
     const size_t header_size = ParseHeader(payload, payload_size, &sender, &kid, &sequence, &sender_title_port);
@@ -979,7 +1065,6 @@ struct FdSet {
 
 // Player cards travel on their own port, so the title's sockets never see them
 // and a copy without them ignores the packets.
-constexpr uint16_t kCardPort = 61011;
 constexpr std::array<uint8_t, 4> kCardTag{'H', 'W', 'C', '1'};
 constexpr size_t kCardHeader = 9;  // tag, level, prestige, nameplate, frame, flag
 constexpr size_t kMaxTag = 15;
@@ -1251,6 +1336,7 @@ XnAddr LocalXnAddr() {
   if (live.signed_in) {
     std::memcpy(a.online, "RXLV", 4);
     for (int i = 0; i < 8; ++i) a.online[4 + i] = uint8_t(live.me.xuid >> (56 - 8 * i));
+    std::memcpy(a.online + 12, kReadsProbesTag, sizeof(kReadsProbesTag));
   }
   return a;
 }
@@ -1829,18 +1915,24 @@ extern "C" REX_FUNC(__imp__NetDll_XNetQosLookup) {
   // entries in the same block so XNetQosRelease frees it too.
   std::vector<std::vector<uint8_t>> data(count);
   const uint8_t* kids = At(Arg(ctx, 3));
-  for (uint32_t i = 0; i < consoles && kids; ++i) {
-    if (const uint8_t* kid = At(Load32(kids + 4 * i))) rexglue_guide::sessions::FetchQos(kid, &data[i]);
+  // All at once: the game waits here, and one lobby after another added up.
+  {
+    std::vector<std::jthread> fetches;
+    for (uint32_t i = 0; i < consoles && kids; ++i) {
+      if (const uint8_t* kid = At(Load32(kids + 4 * i)))
+        fetches.emplace_back([kid, out_data = &data[i]] { rexglue_guide::sessions::FetchQos(kid, out_data); });
+    }
   }
-  uint32_t size = 8 + 32 * count;
+  // XNQOSINFO is 24 bytes; the game steps through the results by that.
+  uint32_t size = 8 + 24 * count;
   for (const auto& d : data) size += uint32_t((d.size() + 7) & ~size_t(7));
   const uint32_t qos = REX_RUNTIME()->GetGuestHeap().SystemHeapAlloc(size);
   uint8_t* q = At(qos);
   std::memset(q, 0, size);
   Store32(q, count);
-  uint32_t data_at = qos + 8 + 32 * count;
+  uint32_t data_at = qos + 8 + 24 * count;
   for (uint32_t i = 0; i < count; ++i) {
-    uint8_t* info = q + 8 + 32 * i;
+    uint8_t* info = q + 8 + 24 * i;
     info[0] = 0x01 | 0x02;  // COMPLETE | TARGET_CONTACTED
     Store16(info + 2, 4);
     Store16(info + 4, 4);
@@ -1851,8 +1943,16 @@ extern "C" REX_FUNC(__imp__NetDll_XNetQosLookup) {
       std::memcpy(At(data_at), data[i].data(), data[i].size());
       data_at += uint32_t((data[i].size() + 7) & ~size_t(7));
     }
-    Store16(info + 12, 30);  // rtt min
-    Store16(info + 14, 50);  // rtt median
+    // Measured for a player we're already exchanging packets with; a host not
+    // yet connected to can't be timed, and gets the old figures.
+    std::optional<int> ping;
+    if (const uint8_t* guest = i < consoles && Arg(ctx, 2) ? At(Load32(At(Arg(ctx, 2)) + 4 * i)) : nullptr) {
+      XnAddr host;
+      host.Read(guest);
+      ping = g_paths.PingMs(MachineKey(host), NowUs());
+    }
+    Store16(info + 12, uint16_t(ping.value_or(30)));  // rtt min
+    Store16(info + 14, uint16_t(ping.value_or(50)));  // rtt median
     Store32(info + 16, 8 * 1024 * 1024);
     Store32(info + 20, 8 * 1024 * 1024);
   }
