@@ -37,13 +37,16 @@
 <h2 align="center">Controls, Accessibility, VR, and Graphics</h2>
 
 - Play with a compatible controller or use keyboard and mouse, with remapping for both. Adjust the left-stick deadzone under **Game Settings → Controls**.
+- Mouse aiming gets a **Large Aiming Crosshair**, on by default and turned off under **Keyboard & Mouse**.
+- A solo game pauses with the game’s own pause menu when you switch away from the window. Online matches carry on.
 - Point and click through the **RexLiveless Guide** and the game’s menus, lobbies, dialogs and pause menu; right click goes back. That includes the lobby’s slots, the custom match list and the leaderboards, where clicking a player opens their gamercard. In a match, hold the left button to aim and fire at the pointer, right click to drop a nuke, and drive with WASD. In the Armory, hover a weapon and click the arrows, or use W/S or Up/Down. Button prompts follow whatever you are using and change as you switch between keyboard and controller (your own key names on the keyboard), or choose a fixed style in **Game Settings**.
 - **Discord Rich Presence** shows whether you are in the menus, on a mission or in Survival. Turn it off under **Game Settings**.
 - **DualSense Adaptive Triggers**, **Xbox Impulse Triggers**, and rumble. On a compatible **DualShock 4** or **DualSense**, the light bar turns red when you lose a tank and yellow during air raids and boss warnings.
 - **Wii Remote and Nunchuk**, **GameCube and WaveBird** through a compatible USB adapter, **Xbox Adaptive Controller**, and **PlayStation Access controller**.
 - **VR virtual screen:** Play Heavy Weapon on an optional virtual screen with OpenXR headsets, with controller, hand pinch, or gaze pointing.
-- Fine-tune the picture with full-screen or windowed mode, DirectX 12 (recommended) or Vulkan rendering, standard FXAA (off by default), VSync, variable refresh rate on displays that support it (auto-enabled), 60 FPS gameplay, and render resolutions up to 8K.
+- Fine-tune the picture with fullscreen, borderless or windowed mode, a choice of monitor, DirectX 12 (recommended) or Vulkan rendering, standard FXAA (off by default), VSync, variable refresh rate on displays that support it (auto-enabled), 60 FPS gameplay, and render resolutions up to 8K.
 - On ultrawide (21:9, 32:9) and 4:3 screens the game keeps its 16:9 picture with black bars, undistorted.
+- **Skip Intro Videos** (off by default) goes straight past the opening logos.
 - Key names on screen and in the key settings follow your own keyboard layout.
 - Color-vision options include settings for deuteranopia, protanopia, and tritanopia, along with mono audio and high contrast modes.
 
