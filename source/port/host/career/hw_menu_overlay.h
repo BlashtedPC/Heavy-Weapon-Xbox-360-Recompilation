@@ -25,8 +25,8 @@
 
 namespace heavy_weapon::menu_overlay {
 inline constexpr char kWelcome[] =
-    "Welcome to the Heavy Weapon (Xbox 360) Recompilation! Enjoy your time reliving the golden days of the "
-    "Xbox Live Arcade and be sure to leave feedback!";
+    "Welcome to the Heavy Weapon (Xbox 360) Recompilation! Enjoy reliving the golden days of this "
+    "Xbox Live classic and be sure to leave feedback!";
 inline constexpr char kCreator[] = "Created By: Blashted <3";
 inline constexpr char kThanks[] = "Special thanks to the ReXGlue & RexLiveless projects and the RecompLauncher team.";
 inline constexpr char kIssueReportLine[] = "Please report any bugs or issues via the GitHub repo's Issues tab.";
@@ -95,7 +95,7 @@ inline bool SameName(std::string_view a, std::string_view b) {  // the game and 
   });
 }
 // The lobby's four squares in the game's 1280x720 picture: each player's frame round their square, their nameplate
-// behind their name, their rank top right and their country flag bottom right.
+// behind their name, their rank bottom right and their country flag above it.
 inline void DrawLobby(ImFont* font, bool cosmetics, const std::array<std::string, 4>& seats) {
   const auto* view = ImGui::GetMainViewport();
   auto* draw = ImGui::GetBackgroundDrawList();
@@ -137,7 +137,7 @@ inline void DrawLobby(ImFont* font, bool cosmetics, const std::array<std::string
       const ImVec2 middle{(from.x + to.x - name_size.x) / 2, (from.y + to.y - name_size.y) / 2};
       guide_lang::AddText(*draw, font, name_px, {middle.x + 1.5f * k, middle.y + 1.5f * k}, IM_COL32(0, 0, 0, 220), name.c_str());
       guide_lang::AddText(*draw, font, name_px, middle, IM_COL32_WHITE, name.c_str());
-      career::DrawFlag(draw, look.flag, at(left + 122, 229), 34 * k);
+      career::DrawFlag(draw, look.flag, at(left + 126, 200), 34 * k);
     }
     const bool master = look.prestige > unsigned(career::kMaxPrestige);
     const std::string text = master ? "Master"
@@ -145,7 +145,7 @@ inline void DrawLobby(ImFont* font, bool cosmetics, const std::array<std::string
     const float px = 17.f * k, high = 17 * k;
     const auto size = font->CalcTextSizeA(px, FLT_MAX, 0, text.c_str());
     const float half = std::max(high, size.x / 2 + 9 * k);
-    const ImVec2 middle{std::min(at(left + 159, 0).x, at(left + 165, 0).x - half), at(0, 143).y};
+    const ImVec2 middle{std::min(at(left + 159, 0).x, at(left + 165, 0).x - half), at(0, 248).y};  // bottom right; the game's ping bars are top right
     draw->AddRectFilled({middle.x - half, middle.y - high}, {middle.x + half, middle.y + high}, kPanel, high);
     draw->AddRect({middle.x - half, middle.y - high}, {middle.x + half, middle.y + high},
                   master ? IM_COL32(160, 232, 255, 255) : kGold, high, 0, 2.5f * k);

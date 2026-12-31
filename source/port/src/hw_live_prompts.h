@@ -159,12 +159,16 @@ inline void Follow(std::uint8_t* base, rex::hid::IInputSystem* input) {
   const bool typing = input->IsAnyKeyDown() || input->IsAnyButtonDown();
   static std::chrono::steady_clock::time_point typed{};
   if (typing) typed = std::chrono::steady_clock::now();
-  if (moved || typing) state.wanted = "keyboard";
+  // A controller being plugged in (or there at the start) shows its own buttons at once, without
+  // waiting for a press; keys and mouse take over while they are the ones in use.
+  static std::string connected = "?";
+  std::string now_connected;
   int count = 0;
   if (auto* ids = SDL_GetGamepads(&count)) {
     for (int i = 0; i < count; ++i) {
       auto* pad = SDL_GetGamepadFromID(ids[i]);
       if (!pad) continue;
+      if (now_connected.empty()) now_connected = PadFamily(pad);
       bool used = false;
       for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT && !used; ++b) used = SDL_GetGamepadButton(pad, SDL_GamepadButton(b));
       for (int a = 0; a < SDL_GAMEPAD_AXIS_COUNT && !used; ++a) used = std::abs(int(SDL_GetGamepadAxis(pad, SDL_GamepadAxis(a)))) > 16000;
@@ -172,6 +176,11 @@ inline void Follow(std::uint8_t* base, rex::hid::IInputSystem* input) {
     }
     SDL_free(ids);
   }
+  if (now_connected != connected) {
+    connected = now_connected;
+    state.wanted = connected.empty() ? "keyboard" : connected;
+  }
+  if (moved || typing) state.wanted = "keyboard";
   if (pad_read && std::chrono::steady_clock::now() - typed > std::chrono::milliseconds(500) && state.wanted == "keyboard")
     state.wanted = "xbox";
   if (state.wanted != state.shown) Draw(base);

@@ -998,6 +998,11 @@ static_assert(voice::kLargestPacket + kHeaderSize + kRelayHeaderSize <= kCardDat
 std::mutex g_voice_mutes_mutex;
 std::unordered_set<uint64_t> g_voice_mutes;
 
+// The address a peer is heard from. One on this same PC is never noted as "heard directly".
+bool FromPeer(const Peer& peer, uint32_t source) {
+  return peer.observed_ip ? peer.observed_ip == source : IsLocalAddress(source);
+}
+
 void ReceiveCards(Sock& socket, voice::Session& talk, std::chrono::steady_clock::time_point now) {
   for (int i = 0; i < 48; ++i) {
     uint8_t buffer[kCardDatagram];
@@ -1030,7 +1035,7 @@ void ReceiveCards(Sock& socket, voice::Session& talk, std::chrono::steady_clock:
         std::lock_guard lock(g_peers_mutex);
         for (const auto& [candidate, peer] : g_peers)
           if (peer.kid == kid && peer.addr.SameMachine(sender) && peer.addr.Xuid() == sender.Xuid() &&
-              (relayed || (peer.observed_ip && peer.observed_ip == source.sin_addr.s_addr))) token = candidate;
+              (relayed || FromPeer(peer, source.sin_addr.s_addr))) token = candidate;
       }
       if (token && !IsDuplicate(token, sequence)) talk.Receive(token, p, size, now);
       continue;
@@ -1045,7 +1050,7 @@ void ReceiveCards(Sock& socket, voice::Session& talk, std::chrono::steady_clock:
       std::lock_guard lock(g_peers_mutex);
       for (const auto& [token, peer] : g_peers)
         if (peer.kid == kid && peer.addr.SameMachine(sender) && peer.addr.Xuid() == sender.Xuid() &&
-            (relayed || (peer.observed_ip && peer.observed_ip == source.sin_addr.s_addr))) xuid = sender.Xuid();
+            (relayed || FromPeer(peer, source.sin_addr.s_addr))) xuid = sender.Xuid();
     }
     if (!xuid) continue;
     std::lock_guard lock(g_cards_mutex);
