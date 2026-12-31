@@ -127,16 +127,23 @@ inline void DrawLobby(ImFont* font, bool cosmetics, const std::array<std::string
       art::Frame(draw, at(left - 13, 108), at(left + 180, 311), 10 * k, frame.id, frame.color, frame.accent);
       const auto& plate = career::AtIndex(career::Slot::kNameplate, look.nameplate);
       const ImVec2 from = at(left, 272), to = at(left + 166, 303);
-      art::Plate(draw, from, to, plate.id, plate.color, plate.accent);
       float name_px = 21 * k;
       auto name_size = font->CalcTextSizeA(name_px, FLT_MAX, 0, name.c_str());
-      if (name_size.x > 140 * k) {
-        name_px *= 140 * k / name_size.x;
+      // A name too long to sit between the badges gets the whole plate: smaller down to a readable size, then narrower.
+      const bool badges = name_size.x <= 122 * k;
+      const float room = (badges ? 108.f : 156.f) * k;
+      if (name_size.x > room) {
+        name_px = std::max(15.5f * k, name_px * room / name_size.x);
         name_size = font->CalcTextSizeA(name_px, FLT_MAX, 0, name.c_str());
       }
+      art::Plate(draw, from, to, plate.id, plate.color, plate.accent, badges);
+      const float narrow = std::min(1.f, room / name_size.x), centre = (from.x + to.x) / 2;
+      const int first = draw->VtxBuffer.Size;
       const ImVec2 middle{(from.x + to.x - name_size.x) / 2, (from.y + to.y - name_size.y) / 2};
       guide_lang::AddText(*draw, font, name_px, {middle.x + 1.5f * k, middle.y + 1.5f * k}, IM_COL32(0, 0, 0, 220), name.c_str());
       guide_lang::AddText(*draw, font, name_px, middle, IM_COL32_WHITE, name.c_str());
+      for (int v = first; v < draw->VtxBuffer.Size; ++v)
+        draw->VtxBuffer[v].pos.x = centre + (draw->VtxBuffer[v].pos.x - centre) * narrow;
       career::DrawFlag(draw, look.flag, at(left + 126, 200), 34 * k);
     }
     const bool master = look.prestige > unsigned(career::kMaxPrestige);
