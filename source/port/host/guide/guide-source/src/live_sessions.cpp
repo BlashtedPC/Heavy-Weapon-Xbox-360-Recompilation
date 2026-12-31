@@ -22,6 +22,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <map>
 #include <mutex>
 #include <random>
@@ -249,6 +251,48 @@ json AttrsJson(bool contexts) {
 
 // Registers (or refreshes) the hosted session with the server. Call with
 // g_mutex held.
+// Lobbies this device published and has not deleted yet, one "xuid id" per line. The server never expires a lobby and
+// does not show an account its own, so one left behind by a crash can only be found again here.
+std::mutex g_lobby_file_mutex;
+std::filesystem::path g_lobby_file;
+
+std::set<std::pair<std::string, std::string>> ReadLobbyFile() {
+  std::set<std::pair<std::string, std::string>> lobbies;
+  std::ifstream in(g_lobby_file);
+  for (std::string xuid, id; in >> xuid >> id;)
+    if (id.size() == 16 && id.find_first_not_of("0123456789ABCDEFabcdef") == std::string::npos) lobbies.emplace(xuid, id);
+  return lobbies;
+}
+
+void NoteLobby(uint64_t xuid, const std::string& id, bool listed) {
+  std::lock_guard lock(g_lobby_file_mutex);
+  if (g_lobby_file.empty()) return;
+  auto lobbies = ReadLobbyFile();
+  const std::pair entry{std::to_string(xuid), id};
+  if (listed ? !lobbies.insert(entry).second : !lobbies.erase(entry)) return;
+  std::ofstream out(g_lobby_file, std::ios::trunc);
+  for (const auto& [owner, lobby] : lobbies) out << owner << ' ' << lobby << '\n';
+}
+
+void DeleteLobby(const LiveSnapshot& account, const std::string& id) {
+  const auto gone = Api(account, "DELETE", "/api/sessions/" + id);
+  if (gone.status == 200 || gone.status == 204 || gone.status == 404) NoteLobby(account.me.xuid, id, false);
+  REXSYS_INFO("RexLiveless: removed lobby {} ({})", id, gone.status);
+}
+
+// Deletes this account's remembered lobbies other than the one it hosts now.
+void DeleteOldLobbies(const std::string& hosting) {
+  const auto account = live::Snapshot();
+  if (!account.signed_in || account.token.empty()) return;
+  std::set<std::pair<std::string, std::string>> lobbies;
+  {
+    std::lock_guard lock(g_lobby_file_mutex);
+    lobbies = ReadLobbyFile();
+  }
+  for (const auto& [owner, id] : lobbies)
+    if (id != hosting && owner == std::to_string(account.me.xuid)) DeleteLobby(account, id);
+}
+
 void PublishLocked(const Session& s) {
   // UNO has a single advertised lobby per host. Do not revive a superseded
   // local lobby when the guest later modifies or leaves its old handle.
@@ -282,6 +326,7 @@ void PublishLocked(const Session& s) {
   }
   const auto r = Api("POST", "/api/sessions", body);
   if (r.status != 200) REXSYS_WARN("RexLiveless: couldn't publish session ({} {})", r.status, r.error);
+  else if (s.host) NoteLobby(live::Snapshot().me.xuid, Hex(s.info, 8), true);
 }
 
 void Complete(PPCContext& ctx, uint32_t overlapped, uint32_t result) {
@@ -301,14 +346,14 @@ void Complete(PPCContext& ctx, uint32_t overlapped, uint32_t result) {
 // ----------------------------------------------------------- XGI handlers --
 
 // One lobby per host. A lobby left behind (the game closed or killed while
-// hosting) stays listed on the server, so keep only the last one listed for each
+// hosting) stays listed on the server, so keep only the first one listed (the newest) for each
 // host. `hosting` is the lobby this device hosts now, if any; this account's
 // other listed lobbies are leftovers, deleted when `remove_leftovers` is set.
 json OneLobbyPerHost(const json& sessions, const std::string& hosting, bool remove_leftovers) {
   json kept = json::array();
   if (!sessions.is_array()) return kept;
   const auto account = live::Snapshot();
-  std::map<uint64_t, size_t> hosts;
+  std::set<uint64_t> hosts;
   for (const json& entry : sessions) {
     if (!entry.is_object()) continue;
     const auto host = entry.find("host");
@@ -332,11 +377,7 @@ json OneLobbyPerHost(const json& sessions, const std::string& hosting, bool remo
       }
     }
     if (xuid) {
-      if (const auto it = hosts.find(xuid); it != hosts.end()) {
-        kept[it->second] = entry;
-        continue;
-      }
-      hosts.emplace(xuid, kept.size());
+      if (!hosts.insert(xuid).second) continue;
     }
     kept.push_back(entry);
   }
@@ -377,6 +418,7 @@ uint32_t SessionCreate(const uint8_t* buf) {
     const auto previous_id = g_hosted_id;
     g_hosted_id = next_id;
     PublishLocked(s);
+    DeleteOldLobbies(next_id);
     if (!previous_id.empty() && previous_id != next_id) {
       const auto retired = Api("DELETE", "/api/sessions/" + previous_id);
       if (retired.status != 200 && retired.status != 204 && retired.status != 404) {
@@ -586,7 +628,7 @@ uint32_t SessionDelete(const uint8_t* buf) {
   auto it = g_sessions.find(Load32(buf));
   if (it == g_sessions.end()) return kSuccess;
   if (it->second.host) {
-    Api("DELETE", "/api/sessions/" + Hex(it->second.info, 8));
+    DeleteLobby(live::Snapshot(), Hex(it->second.info, 8));
     if (g_hosted_id == Hex(it->second.info, 8)) g_hosted_id.clear();
   }
   if (REX_RUNTIME()->GetTitleID() == 0x584107F3) {
@@ -686,6 +728,7 @@ uint32_t SessionSearch(const uint8_t* buf) {
       std::lock_guard lock(g_mutex);
       hosting = g_hosted_id;
     }
+    DeleteOldLobbies(hosting);
     sessions = OneLobbyPerHost(sessions, hosting, true);
   }
   const auto capacity = (out_size - kSearchHeaderSize) / kSearchResultSize;
@@ -884,6 +927,13 @@ void NotifyUnoGameSummary() {
   session.uno_summary_seen = true;
   TryRecordUnoSeason(session);
 }
+
+void SetLobbyFolder(const std::filesystem::path& folder) {
+  std::lock_guard lock(g_lobby_file_mutex);
+  g_lobby_file = folder / "hosted_lobbies.txt";
+}
+
+void RemoveHostedLobby() { DeleteOldLobbies({}); }
 
 std::string HostedSessionId() {
   std::lock_guard lock(g_mutex);

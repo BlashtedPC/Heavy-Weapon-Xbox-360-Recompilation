@@ -22,7 +22,7 @@
 - Compare scores with friends and see where you rank on the worldwide leaderboards from the game’s own Leaderboards screen, with RecompLauncher integration.
 - Revisit players from your online matches under **Social → Recent Players**. Open **Games & Apps → Progression** to see your level, prestige, streak, challenges, and battlefield record.
 - Unlock the original Heavy Weapon achievements through RexLiveless and RecompLauncher.
-- **Streamer Mode** hides private messages, invites, and lobby details. The **OBS overlay** only shows whether you are at the menu or playing.
+- **Hide Notifications** stops message, invite and friend pop-ups; the Guide still opens as usual.
 - Take on optional rotating challenges **Friday, Saturday, and Sunday, from 6 p.m. to midnight local time**. A running challenge shows at the lower left of the main menu.
 - Progress from level 1 to 100, earning experience from your score, missions and games, and show your level and prestige while you wait in the lobby.
 - Reach level 100 to automatically advance to the next Prestige and start back at level 1 without losing any unlocks. Each of the 10 Prestige ranks unlocks a unique nameplate and lobby frame. Reach level 100 at Prestige 10 to earn **Master Prestige**, with a nameplate and lobby frame set with diamonds.

@@ -138,6 +138,383 @@
   ],
   "settings": [
     {
+      "id": "language",
+      "label": "Language",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "System language",
+          "set": {
+            "heavy_weapon_display/language": "\"system\""
+          }
+        },
+        {
+          "label": "English",
+          "set": {
+            "heavy_weapon_display/language": "\"en\""
+          }
+        },
+        {
+          "label": "Japanese",
+          "set": {
+            "heavy_weapon_display/language": "\"ja\""
+          }
+        },
+        {
+          "label": "Deutsch",
+          "set": {
+            "heavy_weapon_display/language": "\"de\""
+          }
+        },
+        {
+          "label": "Français",
+          "set": {
+            "heavy_weapon_display/language": "\"fr\""
+          }
+        },
+        {
+          "label": "Español",
+          "set": {
+            "heavy_weapon_display/language": "\"es\""
+          }
+        },
+        {
+          "label": "Italiano",
+          "set": {
+            "heavy_weapon_display/language": "\"it\""
+          }
+        },
+        {
+          "label": "Korean",
+          "set": {
+            "heavy_weapon_display/language": "\"ko\""
+          }
+        },
+        {
+          "label": "Português",
+          "set": {
+            "heavy_weapon_display/language": "\"pt\""
+          }
+        },
+        {
+          "label": "Chinese",
+          "set": {
+            "heavy_weapon_display/language": "\"zh\""
+          }
+        },
+        {
+          "label": "Turkish",
+          "set": {
+            "heavy_weapon_display/language": "\"tr\""
+          }
+        },
+        {
+          "label": "Vietnamese",
+          "set": {
+            "heavy_weapon_display/language": "\"vi\""
+          }
+        },
+        {
+          "label": "Russian",
+          "set": {
+            "heavy_weapon_display/language": "\"ru\""
+          }
+        },
+        {
+          "label": "Arabic",
+          "set": {
+            "heavy_weapon_display/language": "\"ar\""
+          }
+        },
+        {
+          "label": "Thai",
+          "set": {
+            "heavy_weapon_display/language": "\"th\""
+          }
+        },
+        {
+          "label": "Polish",
+          "set": {
+            "heavy_weapon_display/language": "\"pl\""
+          }
+        },
+        {
+          "label": "Traditional Chinese",
+          "set": {
+            "heavy_weapon_display/language": "\"zht\""
+          }
+        },
+        {
+          "label": "Indonesian",
+          "set": {
+            "heavy_weapon_display/language": "\"id\""
+          }
+        },
+        {
+          "label": "Dutch",
+          "set": {
+            "heavy_weapon_display/language": "\"nl\""
+          }
+        },
+        {
+          "label": "mr",
+          "set": {
+            "heavy_weapon_display/language": "\"hi\""
+          }
+        },
+        {
+          "label": "Swedish",
+          "set": {
+            "heavy_weapon_display/language": "\"sv\""
+          }
+        },
+        {
+          "label": "Czech",
+          "set": {
+            "heavy_weapon_display/language": "\"cs\""
+          }
+        },
+        {
+          "label": "Ukrainian",
+          "set": {
+            "heavy_weapon_display/language": "\"uk\""
+          }
+        },
+        {
+          "label": "Danish",
+          "set": {
+            "heavy_weapon_display/language": "\"da\""
+          }
+        },
+        {
+          "label": "Norwegian",
+          "set": {
+            "heavy_weapon_display/language": "\"nb\""
+          }
+        },
+        {
+          "label": "Finnish",
+          "set": {
+            "heavy_weapon_display/language": "\"fi\""
+          }
+        },
+        {
+          "label": "Hungarian",
+          "set": {
+            "heavy_weapon_display/language": "\"hu\""
+          }
+        },
+        {
+          "label": "Romanian",
+          "set": {
+            "heavy_weapon_display/language": "\"ro\""
+          }
+        },
+        {
+          "label": "Greek",
+          "set": {
+            "heavy_weapon_display/language": "\"el\""
+          }
+        },
+        {
+          "label": "Hebrew",
+          "set": {
+            "heavy_weapon_display/language": "\"he\""
+          }
+        },
+        {
+          "label": "Persian",
+          "set": {
+            "heavy_weapon_display/language": "\"fa\""
+          }
+        },
+        {
+          "label": "Bengali",
+          "set": {
+            "heavy_weapon_display/language": "\"bn\""
+          }
+        },
+        {
+          "label": "Malay",
+          "set": {
+            "heavy_weapon_display/language": "\"ms\""
+          }
+        },
+        {
+          "label": "Filipino",
+          "set": {
+            "heavy_weapon_display/language": "\"fil\""
+          }
+        },
+        {
+          "label": "Slovak",
+          "set": {
+            "heavy_weapon_display/language": "\"sk\""
+          }
+        },
+        {
+          "label": "Bulgarian",
+          "set": {
+            "heavy_weapon_display/language": "\"bg\""
+          }
+        },
+        {
+          "label": "Croatian",
+          "set": {
+            "heavy_weapon_display/language": "\"hr\""
+          }
+        },
+        {
+          "label": "Serbian",
+          "set": {
+            "heavy_weapon_display/language": "\"sr\""
+          }
+        },
+        {
+          "label": "Urdu",
+          "set": {
+            "heavy_weapon_display/language": "\"ur\""
+          }
+        },
+        {
+          "label": "Tamil",
+          "set": {
+            "heavy_weapon_display/language": "\"ta\""
+          }
+        },
+        {
+          "label": "Lithuanian",
+          "set": {
+            "heavy_weapon_display/language": "\"lt\""
+          }
+        },
+        {
+          "label": "Latvian",
+          "set": {
+            "heavy_weapon_display/language": "\"lv\""
+          }
+        },
+        {
+          "label": "Estonian",
+          "set": {
+            "heavy_weapon_display/language": "\"et\""
+          }
+        },
+        {
+          "label": "Slovenian",
+          "set": {
+            "heavy_weapon_display/language": "\"sl\""
+          }
+        },
+        {
+          "label": "Catalan",
+          "set": {
+            "heavy_weapon_display/language": "\"ca\""
+          }
+        },
+        {
+          "label": "Icelandic",
+          "set": {
+            "heavy_weapon_display/language": "\"is\""
+          }
+        },
+        {
+          "label": "Marathi",
+          "set": {
+            "heavy_weapon_display/language": "\"mr\""
+          }
+        },
+        {
+          "label": "Afrikaans",
+          "set": {
+            "heavy_weapon_display/language": "\"af\""
+          }
+        },
+        {
+          "label": "Telugu",
+          "set": {
+            "heavy_weapon_display/language": "\"te\""
+          }
+        },
+        {
+          "label": "Punjabi",
+          "set": {
+            "heavy_weapon_display/language": "\"pa\""
+          }
+        },
+        {
+          "label": "Gujarati",
+          "set": {
+            "heavy_weapon_display/language": "\"gu\""
+          }
+        },
+        {
+          "label": "Kannada",
+          "set": {
+            "heavy_weapon_display/language": "\"kn\""
+          }
+        },
+        {
+          "label": "Malayalam",
+          "set": {
+            "heavy_weapon_display/language": "\"ml\""
+          }
+        },
+        {
+          "label": "Swahili",
+          "set": {
+            "heavy_weapon_display/language": "\"sw\""
+          }
+        },
+        {
+          "label": "Amharic",
+          "set": {
+            "heavy_weapon_display/language": "\"am\""
+          }
+        },
+        {
+          "label": "Hausa",
+          "set": {
+            "heavy_weapon_display/language": "\"ha\""
+          }
+        },
+        {
+          "label": "Burmese",
+          "set": {
+            "heavy_weapon_display/language": "\"my\""
+          }
+        },
+        {
+          "label": "Khmer",
+          "set": {
+            "heavy_weapon_display/language": "\"km\""
+          }
+        },
+        {
+          "label": "Javanese",
+          "set": {
+            "heavy_weapon_display/language": "\"jv\""
+          }
+        },
+        {
+          "label": "Pashto",
+          "set": {
+            "heavy_weapon_display/language": "\"ps\""
+          }
+        },
+        {
+          "label": "Uzbek",
+          "set": {
+            "heavy_weapon_display/language": "\"uz\""
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon_display/language": "\"system\""
+      },
+      "help": "The RexLiveless Guide's language. The game's own text stays English where it has no translation."
+    },
+    {
       "id": "window_mode",
       "label": "Window mode",
       "group": "Display",
@@ -549,6 +926,50 @@
       }
     },
     {
+      "id": "streamer_mode",
+      "label": "Hide Notifications",
+      "group": "Privacy",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "rexliveless/streamer_mode": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "rexliveless/streamer_mode": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "rexliveless/streamer_mode": "false"
+      }
+    },
+    {
+      "id": "discord",
+      "label": "Discord Rich Presence",
+      "group": "Privacy",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/discord_rich_presence": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/discord_rich_presence": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/discord_rich_presence": "true"
+      }
+    },
+    {
       "id": "mono",
       "label": "Mono audio",
       "group": "Accessibility",
@@ -568,6 +989,28 @@
       ],
       "defaults": {
         "apu.sdl/mono": "false"
+      }
+    },
+    {
+      "id": "mute",
+      "label": "Mute audio",
+      "group": "Audio",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "apu/mute": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "apu/mute": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "apu/mute": "false"
       }
     },
     {
@@ -614,6 +1057,102 @@
       ],
       "defaults": {
         "heavy_weapon_display/button_prompts": "\"auto\""
+      }
+    },
+    {
+      "id": "vibration",
+      "label": "Controller vibration",
+      "group": "Controls",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "hid/vibration": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "hid/vibration": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "hid/vibration": "true"
+      }
+    },
+    {
+      "id": "left_deadzone",
+      "label": "Controller left-stick deadzone",
+      "group": "Controls",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "hid/left_stick_deadzone": "0.0"
+          }
+        },
+        {
+          "label": "5%",
+          "set": {
+            "hid/left_stick_deadzone": "0.05"
+          }
+        },
+        {
+          "label": "10%",
+          "set": {
+            "hid/left_stick_deadzone": "0.1"
+          }
+        },
+        {
+          "label": "15%",
+          "set": {
+            "hid/left_stick_deadzone": "0.15"
+          }
+        },
+        {
+          "label": "20%",
+          "set": {
+            "hid/left_stick_deadzone": "0.2"
+          }
+        },
+        {
+          "label": "25%",
+          "set": {
+            "hid/left_stick_deadzone": "0.25"
+          }
+        },
+        {
+          "label": "30%",
+          "set": {
+            "hid/left_stick_deadzone": "0.3"
+          }
+        }
+      ],
+      "defaults": {
+        "hid/left_stick_deadzone": "0.0"
+      }
+    },
+    {
+      "id": "guide_button",
+      "label": "Guide button",
+      "group": "Controls",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "hid/guide_button": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "hid/guide_button": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "hid/guide_button": "false"
       }
     },
     {
@@ -714,6 +1253,28 @@
       ],
       "defaults": {
         "gpu.d3d12/high_contrast": "false"
+      }
+    },
+    {
+      "id": "high_contrast_hud",
+      "label": "High-contrast clock",
+      "group": "Accessibility",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/high_contrast": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/high_contrast": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/high_contrast": "false"
       }
     },
     {

@@ -40,6 +40,8 @@ namespace rex::ui {
 
 namespace rexglue_guide {
 
+bool HideNotifications();  // the "Hide Notifications" setting (guide.cpp)
+
 // App menus (AddMenu), in the order added. Any thread.
 std::vector<std::shared_ptr<const MenuDef>> AppMenus();
 std::shared_ptr<const MenuDef> FindAppMenu(std::string_view id);

@@ -319,7 +319,7 @@ class Career {
       if (r_.owned.insert(std::string(id)).second)
         if (const auto* c = Find(id)) {
           static constexpr const char* kKind[]{"cosmetic", "nameplate", "frame"};
-          news_.push_back({std::string("New ") + kKind[int(c->slot)], std::string(c->name), true});
+          news_.push_back({std::string("New ") + kKind[int(c->slot)] + " unlocked!", std::string(c->name), true});
         }
   }
   void Roll(const Today& t) {

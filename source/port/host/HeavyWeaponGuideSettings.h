@@ -43,7 +43,6 @@ class GuideSettings {
       {"VR", "VR virtual screen", "heavy_weapon_display.vr_enabled"},
       {"VR", "VR pointer", "heavy_weapon_display.vr_input_mode"},
       {"VR", "Gaze select time (ms)", "heavy_weapon_display.vr_gaze_dwell_ms"},
-      {"Privacy", "OBS overlay", "heavy_weapon.obs_public_status"},
       {"Display", "Color-Vision Support", "gpu.d3d12.color_vision"},
       {"Display", "High-Contrast Mode", "gpu.d3d12.high_contrast"},
       {"Display", "High-Contrast Clock", "heavy_weapon.high_contrast"},
@@ -57,7 +56,7 @@ class GuideSettings {
       {"Keyboard & Mouse", "Large Aiming Crosshair", "heavy_weapon.aim_crosshair"},
       {"Keyboard & Mouse", "RexLiveless Guide", "rexliveless.guide_key"},
       {"Privacy", "Discord Rich Presence", "heavy_weapon.discord_rich_presence"},
-      {"Privacy", "Streamer Mode", "rexliveless.streamer_mode"}};
+      {"Privacy", "Hide Notifications", "rexliveless.streamer_mode"}};
 
   static bool Editable(const rex::SettingBase& f) {
     return !f.IsFrozen() && f.GetLayer() != rex::SettingLayer::kEnvironment &&

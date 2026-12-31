@@ -7,7 +7,6 @@
 #include "hw_feedback.h"
 #include "hw_menu_overlay.h"
 #include "hw_music.h"
-#include "hw_obs_server.h"
 #include "hw_signals.h"
 #include "../src/hw_pointer.h"
 #include <SDL3/SDL_mouse.h>
@@ -59,7 +58,6 @@ class HudSettings final : public rex::SettingOwner {
   REX_SETTING(bool, aim_crosshair, true, "Show a large crosshair in place of the mouse pointer while aiming");
   REX_SETTING(bool, controller_effects, true, "Impulse and adaptive triggers, red light bar when hit");
   REX_SETTING(bool, high_contrast, false, "Use a high-contrast clock and FPS display");
-  REX_SETTING(bool, obs_public_status, false, "Serve a menu or playing status to OBS on this PC");
 };
 HudSettings hud_settings;
 std::unique_ptr<playtime::Tracker> local_playtime;
@@ -191,14 +189,8 @@ class HudDialog final : public rex::ui::DialogBase {
     if (local_playtime) local_playtime->Observe(running && ui_.IsFocused(),playtime::Now());
     const auto doing = follow_.Tick(running);
     // OBS browser source: only "menu" or "playing", and nothing while the Guide is open.
-    const auto token = obs_state_.Configure(hud_settings.obs_public_status.Get());
-    if (obs_state_.Enabled() != obs_.Listening()) obs_state_.Enabled() ? (void)obs_.Start() : obs_.Stop();
-    if (obs_state_.Enabled())
-      (void)obs_state_.Publish(token, !running || exclusive || !doing.known ? streamer_obs::PublicPhase::kUnknown
-          : doing.playing ? streamer_obs::PublicPhase::kPlaying : streamer_obs::PublicPhase::kMainMenu);
     music::Pause(!ui_.IsFocused());
-    presence_.Tick(running && hud_settings.discord_rich_presence.Get() &&
-                       !discord::SettingOn("rexliveless.streamer_mode", false), doing);
+    presence_.Tick(running && hud_settings.discord_rich_presence.Get(), doing);
     pointer::usable = running && !exclusive && ui_.IsFocused();
     Crosshair(pointer::usable);
     if (!running || exclusive) return true;
@@ -300,8 +292,6 @@ class HudDialog final : public rex::ui::DialogBase {
   std::time_t minute_ = -1;
   std::string clock_;
   double sample_after_ = 0;
-  streamer_obs::State obs_state_;
-  streamer_obs::BrowserSource obs_{obs_state_};
   Follow follow_;
   discord::Presence presence_;
   char fps_[16] = "-- FPS";

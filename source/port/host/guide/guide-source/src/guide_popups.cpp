@@ -201,7 +201,7 @@ void GuideDialog::ShowToast(Toast toast) {
 }
 
 void GuideDialog::QueueMailToast(int user, std::string sender, std::vector<uint64_t> ids) {
-  if (!popups_ || sender.empty() || ids.empty()) return;
+  if (!popups_ || HideNotifications() || sender.empty() || ids.empty()) return;
   const auto& backend = backends_[user];
   if (!backend || !backend->signed_in()) return;
   const sign_in_friends::Identity current{backend->me().xuid, backend->auth_generation()};
@@ -282,6 +282,7 @@ void GuideDialog::OnNotification(int user, const Notification& n) {
     QueueMailToast(user, n.from, {n.id});
     return;
   }
+  if (HideNotifications() && !n.from.empty()) return;  // RexLiveless's own notices still show
   Toast t;
   t.gamerpic = n.from.empty() ? -1 : n.from_gamerpic;
   if (n.from.empty()) t.glyph = Glyph::kInfo;

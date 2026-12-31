@@ -87,9 +87,15 @@ class GuideSettings final : public rex::SettingOwner {
  public:
   GuideSettings() : SettingOwner("rexliveless") {}
   REX_SETTING(std::string, guide_key, "Backtick", "Open or close the RexLiveless Guide");
-  REX_SETTING(bool, streamer_mode, false, "Hide private RexLiveless screens and notifications while streaming");
+  REX_SETTING(bool, streamer_mode, false, "Hide message, invite and friend pop-ups");
 };
 GuideSettings g_settings;
+}  // namespace
+
+// "Hide Notifications": no message, invite or friend pop-ups. The setting keeps its old name so a saved choice stays.
+bool HideNotifications() { return g_settings.streamer_mode.Get(); }
+
+namespace {
 
 // Config::leaderboard_block, for the game's threads (set once, at Install), and
 // when the player was last told a score wasn't posted (steady-clock seconds).
@@ -110,6 +116,7 @@ std::vector<Credit>& AppCredits() {
 
 GuideDialog::GuideDialog(Config config) : config_(std::move(config)) {
   heavy_weapon_toast::Pointer().Reset();
+  sessions::SetLobbyFolder(config_.data_dir);
   if (config_.title_name.empty()) config_.title_name = "This Game";
   LoadPreferences();
   LayoutBlades();
@@ -171,8 +178,7 @@ void GuideDialog::OnInputEvent(rex::InputEvent& event) {
     }
     if (event.type==Type::kButtonDown && !event.handled && !toasts_.empty()) {
       const auto& t=toasts_.front();
-      const bool privacy=g_settings.streamer_mode.Get() ||
-          (config_.streamer_privacy_active && config_.streamer_privacy_active());
+      const bool privacy=config_.streamer_privacy_active && config_.streamer_privacy_active();
       const bool allowed=!privacy && popups_ && !busy_ && !keyboard_.active() &&
           !external_keyboard_open_ && screen_!=Screen::kSignIn &&
           achievement_toast_bounds_valid_ && t.achievement_epoch==achievement_epoch_.load(std::memory_order_acquire) &&
@@ -280,8 +286,7 @@ void GuideDialog::OnDraw(ImGuiIO& io) {
   FollowSelectedTheme();
   // Privacy must gate queued app-menu opens before they can play menu sounds
   // or publish a now-hidden menu as shown. Preserve the normal order otherwise.
-  const bool privacy = g_settings.streamer_mode.Get() ||
-      (config_.streamer_privacy_active && config_.streamer_privacy_active());
+  const bool privacy = config_.streamer_privacy_active && config_.streamer_privacy_active();
   if (!privacy) PumpMenus();
   // A designer left some other way than Back (a page stack reset) has nothing
   // to show for.
@@ -713,6 +718,7 @@ void Shutdown() {
     std::lock_guard lock(g_title_keyboard_mutex);
     g_accept_title_keyboards = false;
   }
+  sessions::RemoveHostedLobby();
   g_toast_window_guard.Reset();
   g_input_guard.Reset();
   g_dialog_guard.Reset();
