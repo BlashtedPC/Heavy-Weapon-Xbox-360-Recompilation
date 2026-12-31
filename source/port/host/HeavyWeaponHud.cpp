@@ -55,6 +55,7 @@ class HudSettings final : public rex::SettingOwner {
   REX_SETTING(bool, show_active_matches, true, "Show the Active Matches count on the main menu");
   REX_SETTING(bool, show_credits, true, "Show the welcome message and credits on the main menu");
   REX_SETTING(bool, show_unlock_notices, true, "Notify about levels, challenges and unlocks");
+  REX_SETTING(bool, skip_intro_videos, false, "Skip the logos shown when the game starts");
   REX_SETTING(bool, aim_crosshair, true, "Show a large crosshair in place of the mouse pointer while aiming");
   REX_SETTING(bool, controller_effects, true, "Impulse and adaptive triggers, red light bar when hit");
   REX_SETTING(bool, high_contrast, false, "Use a high-contrast clock and FPS display");
@@ -239,13 +240,14 @@ class HudDialog final : public rex::ui::DialogBase {
       label = show_fps ? fps_ : "";
     }
     auto* font = hud_font ? hud_font : ImGui::GetFont();
-    const float scale = 0.85f * std::clamp(viewport->WorkSize.y / 540.0f, 0.3f, 4.0f);  // the ticker matches
+    const auto picture = menu_overlay::Picture();
+    const float scale = 0.85f * std::clamp(picture.size.y / 540.0f, 0.3f, 4.0f);  // the ticker matches
     const bool high_contrast = hud_settings.high_contrast.Get();
     const float size = (high_contrast ? 16 : 13) * scale;
-    const ImVec2 edge{viewport->WorkPos.x + viewport->WorkSize.x - 16 * scale,
-                      viewport->WorkPos.y + 10 * scale};
+    const ImVec2 edge{picture.pos.x + picture.size.x - 16 * scale,
+                      picture.pos.y + 10 * scale};
     const float width = *label ? font->CalcTextSizeA(size, FLT_MAX, 0, label).x + 18 * scale : 0;
-    if (width + 32 * scale > viewport->WorkSize.x) return true;
+    if (width + 32 * scale > picture.size.x) return true;
     if (screen.front && hud_settings.menu_extras.Get()) {
       menu_overlay::Draw(font, width, {.ticker = hud_settings.show_ticker.Get(),
           .challenges = hud_settings.show_challenges.Get(), .matches = hud_settings.show_active_matches.Get(),
@@ -311,6 +313,7 @@ std::unique_ptr<rex::ui::IDialog> CreateHud(rex::ui::IUISystem& ui) {
 }  // namespace
 
 bool MainMenuLoaded() { return main_menu_loaded; }
+bool SkipIntro() { return hud_settings.skip_intro_videos.Get(); }
 void StartPlaytime(const std::filesystem::path& user_root) {
   local_playtime.reset();
   if (!user_root.empty() && user_root.is_absolute())

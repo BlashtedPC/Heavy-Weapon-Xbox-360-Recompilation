@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "../host/guide/guide-source/lang/guide_lang.h"
 #include "hw_live_prompts.h"
 #include <fstream>
@@ -124,12 +125,18 @@ class HeavyWeaponApp : public rex::app::TitleApp {
   rex::Result<void> OnConfigure(rex::SettingsRegistry& settings) override {
     // Xbox Live Arcade title: unlock the full game for the player's own copy.
     REX_TRY_VOID(settings.SetText(rex::SettingLayer::kLock, "kernel.license_mask", "1"));
+    // The Guide shows achievements itself; the runtime's own popup would be a second one.
+    _putenv_s("REXGLUE_HIDE_BUILTIN_ACHIEVEMENT_TOAST", "1");
     // The SDK console opens on the same key as the Guide; move it out of the way.
     (void)settings.SetText(rex::SettingLayer::kLock, "ui.bind.console", "F10");
     // Wii Remotes (with or without a Nunchuk) are off in SDL unless a game asks. Before gamepads start.
     SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_WII, "1");
     // No VRR setting: the display's variable refresh is used whenever it has it.
     (void)settings.SetText(rex::SettingLayer::kLock, "gpu.d3d12.allow_tearing", "true");
+    // The game draws a 16:9 layout; told of another shape (a wide or 4:3 window) it would stretch and
+    // the mouse aim would be off. It gets 720p, and other shapes get bars.
+    (void)settings.SetText(rex::SettingLayer::kLock, "ui.video_mode_width", "1280");
+    (void)settings.SetText(rex::SettingLayer::kLock, "ui.video_mode_height", "720");
     // No HDR or anisotropic filtering: this 2D game gains nothing from either.
     (void)settings.SetText(rex::SettingLayer::kLock, "gpu.d3d12.hdr", "false");
     (void)settings.SetText(rex::SettingLayer::kLock, "gpu.anisotropic_override", "0");

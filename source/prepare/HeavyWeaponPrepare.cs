@@ -16,13 +16,14 @@ public static class HeavyWeaponPrepare
     public static int Main(string[] args)
     {
         string game = null, output = null;
-        bool play = false;
+        bool play = false, acceptVsLicense = false;
         foreach (string arg in args)
         {
             if (arg.StartsWith("--game=")) game = arg.Substring(7);
             else if (arg.StartsWith("--out=")) output = arg.Substring(6);
             else if (arg == "--play") play = true;
-            else if (arg != "--accept-vs-license") { Console.Error.WriteLine("Unknown option: " + arg); return 2; }
+            else if (arg == "--accept-vs-license") acceptVsLicense = true;
+            else { Console.Error.WriteLine("Unknown option: " + arg); return 2; }
         }
         if (output == null || (!play && game == null)) { Console.Error.WriteLine("Use --game=PATH --out=DIR, or --play --out=DIR."); return 2; }
         foreach (string value in new[] { game, output })
@@ -31,6 +32,7 @@ public static class HeavyWeaponPrepare
         string script = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "tools", play ? "Play.ps1" : "Setup.ps1");
         string command = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + script + "\" -InstallRoot \"" + output.TrimEnd('\\') + "\"";
         command += play ? " -Wait" : " -Game \"" + game.TrimEnd('\\') + "\"";
+        if (!play && acceptVsLicense) command += " -AcceptVsLicense";
         var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "WindowsPowerShell\\v1.0\\powershell.exe"), command);
         start.UseShellExecute = false;
         if (play)

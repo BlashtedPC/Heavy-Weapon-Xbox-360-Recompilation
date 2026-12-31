@@ -5,11 +5,13 @@ param(
     [string]$SdkZip,
     [string]$XexTool,       # another XexTool to use instead of the included one
     [string]$InstallRoot,   # where to build; default: Installed, next to this package
-    [ValidateRange(0,4)][int]$Jobs = 0
+    [ValidateRange(0,4)][int]$Jobs = 0,
+    [switch]$AcceptVsLicense,      # install missing Microsoft build tools
+    [switch]$PromptForBuildTools   # ask first when run by hand
 )
 $ErrorActionPreference = 'Stop'
 $package = Split-Path $PSScriptRoot -Parent
-$version = '1.0.0'
+$version = '1.0.3'
 $install = if ($InstallRoot) { [IO.Path]::GetFullPath($InstallRoot) } else { Join-Path $package 'Installed' }
 $sdkUrl = 'https://github.com/rexglue/rexglue-sdk/releases/download/v0.16.0/rexglue-sdk-0.16.0-win-amd64.zip'
 $sdkSha = '1156440A4F7B765B6B2542B4FCCDF530103ECA9FFC0C89E8CE92D188CF0E5577'
@@ -22,18 +24,24 @@ function Invoke-Step([string]$What, [string]$Program, [string[]]$Arguments) {
     if ($LASTEXITCODE) { throw "$What failed (exit $LASTEXITCODE)." }
 }
 
-# 1. Build tools
+# 1. Build tools: find them, or install the missing ones once Microsoft's terms are accepted
+. (Join-Path $PSScriptRoot 'windows-build-tools.ps1')
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-if (!(Test-Path -LiteralPath $vswhere)) { throw 'Install Visual Studio Build Tools with "Desktop development with C++", then run Setup again.' }
-$vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-if (!$vs) { throw 'Visual Studio C++ build tools were not found.' }
-$cmake = Join-Path $vs 'Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe'
-$ninja = Join-Path $vs 'Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe'
-$clang = @("$env:ProgramFiles\LLVM\bin\clang++.exe", (Join-Path $vs 'VC\Tools\Llvm\x64\bin\clang++.exe')) |
-    Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-foreach ($tool in @($cmake, $ninja, $clang)) {
-    if (!$tool -or !(Test-Path -LiteralPath $tool)) { throw 'CMake, Ninja and Clang are required (add them in the Visual Studio installer, or install LLVM).' }
+$toolchain = $null
+if ($PromptForBuildTools -and !$AcceptVsLicense) {
+    $toolchain = Find-RecompBuildTools $vswhere
+    if (!$toolchain) {
+        Add-Type -AssemblyName System.Windows.Forms
+        $choice = [Windows.Forms.MessageBox]::Show(
+            "Heavy Weapon needs Microsoft Visual Studio Build Tools to build on this PC.`r`n`r`nMicrosoft license terms: https://visualstudio.microsoft.com/license-terms/`r`n`r`nChoose Yes to accept the terms and install the missing tools.",
+            'Install Microsoft build tools?', 'YesNo', 'Question')
+        $AcceptVsLicense = $choice -eq 'Yes'
+    }
 }
+if (!$toolchain) { $toolchain = Get-RecompBuildTools -AcceptVsLicense:$AcceptVsLicense }
+$cmake = $toolchain.CMake
+$ninja = $toolchain.Ninja
+$clang = $toolchain.ClangXX
 
 # 2. Your game
 $ready = Join-Path $install 'install-ready.txt'
@@ -139,12 +147,7 @@ Invoke-Step 'Checking the achievement list' 'powershell.exe' @('-NoProfile', '-E
     '-MetadataRoot', (Join-Path $install 'metadata'), '-SdkTool', (Join-Path $sdk 'bin\rexglue.exe'))
 
 # 4. Translate and compile
-$env:PATH = "$(Split-Path $vswhere);$env:PATH"  # vcvars64 looks for vswhere
-$ErrorActionPreference = 'Continue'
-$environment = cmd.exe /d /c "`"$(Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat')`" >nul && set"
-$ErrorActionPreference = 'Stop'
-if (!($environment -match '^INCLUDE=')) { throw 'The Visual Studio build environment could not be loaded.' }
-foreach ($line in $environment) { if ($line -match '^([^=]+)=(.*)$') { Set-Item -Path "Env:$($Matches[1])" -Value $Matches[2] } }
+if (!$env:INCLUDE) { throw 'The Visual Studio build environment could not be loaded.' }
 foreach ($name in 'REXSDK_DIR', 'rexglue_DIR', 'CMAKE_TOOLCHAIN_FILE', 'SDL3_DIR') { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
 if (!$Jobs) {
     $freeGB = (Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB

@@ -40,6 +40,24 @@
       "--out={data}/heavy-weapon"
     ],
     "label": "Verifying your game and building Heavy Weapon (may take a couple minutes)",
+    "options": [
+      {
+        "id": "vs_build_tools",
+        "required": true,
+        "label": "Install missing Microsoft Visual Studio Build Tools",
+        "note": "Uses existing compatible tools when available. A first-time install may take a couple minutes and ask for administrator approval. If it fails, setup lists the tools to install manually.",
+        "os": [
+          "windows"
+        ],
+        "args": [
+          "--accept-vs-license"
+        ],
+        "license": {
+          "name": "Microsoft Visual Studio Build Tools license terms",
+          "url": "https://visualstudio.microsoft.com/license-terms/"
+        }
+      }
+    ],
     "done": [
       "{data}/heavy-weapon/install-ready.txt",
       "{data}/heavy-weapon/app/heavy_weapon.exe",
@@ -149,6 +167,68 @@
       "defaults": {
         "ui/fullscreen": "true",
         "ui/fullscreen_exclusive": "false"
+      }
+    },
+    {
+      "id": "monitor",
+      "label": "Monitor",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Default",
+          "set": {
+            "ui/monitor": "0"
+          }
+        },
+        {
+          "label": "1",
+          "set": {
+            "ui/monitor": "1"
+          }
+        },
+        {
+          "label": "2",
+          "set": {
+            "ui/monitor": "2"
+          }
+        },
+        {
+          "label": "3",
+          "set": {
+            "ui/monitor": "3"
+          }
+        },
+        {
+          "label": "4",
+          "set": {
+            "ui/monitor": "4"
+          }
+        }
+      ],
+      "defaults": {
+        "ui/monitor": "0"
+      }
+    },
+    {
+      "id": "skip_intro",
+      "label": "Skip intro videos",
+      "group": "Display",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/skip_intro_videos": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/skip_intro_videos": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/skip_intro_videos": "false"
       }
     },
     {
@@ -556,6 +636,28 @@
       ],
       "defaults": {
         "heavy_weapon/controller_effects": "true"
+      }
+    },
+    {
+      "id": "aim_crosshair",
+      "label": "Large aiming crosshair",
+      "group": "Controls",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/aim_crosshair": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/aim_crosshair": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/aim_crosshair": "true"
       }
     },
     {

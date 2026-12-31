@@ -86,6 +86,10 @@
 </p>
 
 <p align="center">
+  <strong>Build tools:</strong> you don't need to add any by hand. If Visual Studio Build Tools, the Windows SDK, CMake, Ninja or Clang are missing, setup installs them after you accept Microsoft's license terms. Windows asks for administrator approval.
+</p>
+
+<p align="center">
   <strong>Windows:</strong> RecompLauncher (recommended) or the standalone ZIP from the Releases section.
 </p>
 

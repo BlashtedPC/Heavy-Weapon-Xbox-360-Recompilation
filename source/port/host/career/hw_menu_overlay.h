@@ -249,14 +249,23 @@ inline float Challenge(const Painter& p, float left, float bottom, float width, 
   return start.y;
 }
 
+// Where the game's 16:9 picture sits in the window. Everything we draw stays inside it, never in the bars.
+struct PictureRect { ImVec2 pos, size; };
+inline PictureRect Picture() {
+  const auto* view = ImGui::GetMainViewport();
+  const float k = std::min(view->Size.x / 1280.f, view->Size.y / 720.f);
+  const ImVec2 size{1280 * k, 720 * k};
+  return {{view->Pos.x + (view->Size.x - size.x) / 2, view->Pos.y + (view->Size.y - size.y) / 2}, size};
+}
+
 struct Parts { bool ticker, challenges, matches, credits, back_bar; };
 inline void Draw(ImFont* font, float clock_width, const Parts& show) {
-  const auto* view = ImGui::GetMainViewport();
+  const auto picture = Picture();
   auto* draw = ImGui::GetBackgroundDrawList();
-  const float left = view->WorkPos.x, top = view->WorkPos.y;
-  const float right = left + view->WorkSize.x, bottom = top + view->WorkSize.y;
+  const float left = picture.pos.x, top = picture.pos.y;
+  const float right = left + picture.size.x, bottom = top + picture.size.y;
   // The clock's scale, size and height, so the ticker lines up with it.
-  const float hud = std::clamp(view->WorkSize.y / 540.f, 0.3f, 4.f);
+  const float hud = std::clamp(picture.size.y / 540.f, 0.3f, 4.f);
   const Painter p{draw, font, hud};
   const auto today = career::Now();
   const float bar = 0.85f * hud;  // the clock's smaller scale
@@ -266,7 +275,7 @@ inline void Draw(ImFont* font, float clock_width, const Parts& show) {
 
   // Information panel, laid out as in Full Auto (matches, welcome with the bug-report line, then the credits
   // under a rule), but in the bottom-left corner.
-  const float viewport_scale = std::clamp(std::min(view->Size.y / 1080.f, view->Size.x / 1920.f), 0.25f, 3.f);
+  const float viewport_scale = std::clamp(std::min(picture.size.y / 1080.f, picture.size.x / 1920.f), 0.25f, 3.f);
   const float scale = 0.9f * 0.72f * 1.2f * 1.2f * 1.2f * viewport_scale;  // 10% under Full Auto's size
   const float margin = 24 * viewport_scale, pad = 13 * scale, gap = 7 * scale, width = 426 * scale;
   const float px = 18 * scale, wrap = width - 2 * pad;
@@ -291,7 +300,7 @@ inline void Draw(ImFont* font, float clock_width, const Parts& show) {
   float height = lines.empty() ? 0 : 2 * pad + gap * float(lines.size() - 1);
   for (const auto& l : lines) height += tall(l);
   // Above the game's BACK bar on the screens that have one.
-  const float base = show.back_bar ? std::min(bottom - margin, view->Pos.y + view->Size.y * 0.855f) : bottom - margin;
+  const float base = show.back_bar ? std::min(bottom - margin, picture.pos.y + picture.size.y * 0.855f) : bottom - margin;
   const ImVec2 start{left + margin, base - height}, end{left + margin + width, base};
   if (!lines.empty()) Panel(draw, start, end, 9 * scale);
   float y = start.y + pad;

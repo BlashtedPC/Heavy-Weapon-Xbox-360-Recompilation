@@ -276,6 +276,7 @@ struct Toast {
   float t = 0.0f;
   uint32_t achievement_id = 0;
   uint64_t achievement_epoch = 0;
+  bool pointed = false;  // the mouse moved or clicked on it
 };
 
 enum Blade { kSocialBlade, kGamesBlade, kHomeBlade, kSettingsBlade, kBladeCount };

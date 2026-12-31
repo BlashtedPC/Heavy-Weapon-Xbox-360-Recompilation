@@ -37,6 +37,8 @@ void GuideDialog::DrawMessage(ImDrawList* dl) {
   const float wrap = w - Px(64);
   const ImVec2 body = Regular()->CalcTextSizeA(Px(22), FLT_MAX, wrap, guide_lang::Trs(box.body).c_str());
   const float h = Px(84) + body.y + Px(24) + Px(56) * float(box.buttons.size()) + Px(20);
+  // The bottom of the game's 16:9 picture, so a tall window never puts it in a black bar.
+  const float picture_bottom = std::min(display_.y, (display_.y + display_.x * 9.0f / 16.0f) * 0.5f);
   const ImVec2 p0(std::floor((display_.x - w) * 0.5f), std::floor((display_.y - h) * 0.5f)), p1(p0.x + w, p0.y + h);
   // A message sits over the Guide, so as glass it's more solid, and shows the Guide under it rather than the game.
   if (!GlassPanel(dl, p0, p1, Px(12), color::kBlade, 0.72f, 1.0f, 0, true, false)) {
@@ -60,6 +62,8 @@ void GuideDialog::DrawBusy(ImDrawList* dl) {
   dl->AddRectFilled(ImVec2(0, 0), display_, IM_COL32(0, 0, 0, 110));
   const ImVec2 ts = Measure(Regular(), Px(26), *busy_);
   const float w = std::max(Px(420), ts.x + Px(140)), h = Px(96);
+  // The bottom of the game's 16:9 picture, so a tall window never puts it in a black bar.
+  const float picture_bottom = std::min(display_.y, (display_.y + display_.x * 9.0f / 16.0f) * 0.5f);
   const ImVec2 p0(std::floor((display_.x - w) * 0.5f), std::floor((display_.y - h) * 0.5f)), p1(p0.x + w, p0.y + h);
   if (!GlassPanel(dl, p0, p1, Px(12), color::kBlade, 0.72f, 1.0f, 0, true, false)) dl->AddRectFilled(p0, p1, color::kBlade, Px(12));
   Spinner(dl, ImVec2(p0.x + Px(52), (p0.y + p1.y) * 0.5f), Px(18), time_, color::kGreenLight);
@@ -146,7 +150,9 @@ void GuideDialog::DrawToasts(ImDrawList* dl, float dt) {
   const float h = Px(76);
   const float text_w = std::max(Measure(Semibold(), Px(24), t.line1).x, Measure(Regular(), Px(20), t.line2).x);
   const float w = std::max(Px(420), text_w + h + Px(48));
-  const ImVec2 p0(std::floor((display_.x - w) * 0.5f), std::floor(display_.y - Px(150) + (1.0f - in) * Px(30)));
+  // The bottom of the game's 16:9 picture, so a tall window never puts it in a black bar.
+  const float picture_bottom = std::min(display_.y, (display_.y + display_.x * 9.0f / 16.0f) * 0.5f);
+  const ImVec2 p0(std::floor((display_.x - w) * 0.5f), std::floor(picture_bottom - Px(150) + (1.0f - in) * Px(30)));
   const ImVec2 p1(p0.x + w, p0.y + h);
   if((!t.achievement_id || t.achievement_epoch==achievement_epoch_.load(std::memory_order_acquire)) && a>0.5f &&
       t.line1 != "Gamer card unavailable" && popups_ && screen_!=Screen::kSignIn && !busy_ && !keyboard_.active() && !external_keyboard_open_) {
@@ -157,7 +163,10 @@ void GuideDialog::DrawToasts(ImDrawList* dl, float dt) {
         std::chrono::duration_cast<std::chrono::steady_clock::duration>(remaining);
     heavy_weapon_toast::Pointer().Present({ToastIdentity(t),p0.x,p0.y,p1.x,p1.y,achievement_toast_bounds_expiry_});
     const ImVec2 mouse=ImGui::GetIO().MousePos;
-    achievement_toast_hover_=mouse.x>=p0.x&&mouse.x<=p1.x&&mouse.y>=p0.y&&mouse.y<=p1.y;
+    const bool inside=mouse.x>=p0.x&&mouse.x<=p1.x&&mouse.y>=p0.y&&mouse.y<=p1.y;
+    const ImVec2 moved=ImGui::GetIO().MouseDelta;
+    if(inside&&(moved.x!=0||moved.y!=0||ImGui::IsMouseClicked(ImGuiMouseButton_Left,false)))t.pointed=true;
+    achievement_toast_hover_=inside&&t.pointed;
   }
   if (!GlassPanel(dl, p0, p1, h * 0.5f, color::kPopup, 0.6f, a)) {
     Shadow(dl, p0, p1, h * 0.5f, Px(20), a);

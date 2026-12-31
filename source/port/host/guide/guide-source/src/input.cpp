@@ -169,13 +169,18 @@ PadStyle StyleOf(SDL_Gamepad* pad) {
 
 static std::atomic<bool> g_window_focused{true};
 static std::atomic<long long> g_focus_back_ms{-1000};
+static std::atomic<bool> g_focus_seen{false};
 static long long SteadyMs() {
   return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
 void NoteWindowFocus(bool focused) {
-  if (!focused) g_window_focused = false;
-  else if (!g_window_focused.exchange(true)) g_focus_back_ms = SteadyMs();
+  if (!focused) {
+    if (g_focus_seen) g_window_focused = false;
+  } else {
+    g_focus_seen = true;
+    if (!g_window_focused.exchange(true)) g_focus_back_ms = SteadyMs();
+  }
 }
 
 // Alt+Tab and the Windows key, and whatever arrives as the window comes back, are not the player

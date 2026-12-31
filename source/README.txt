@@ -5,7 +5,8 @@ You need your own copy of Heavy Weapon.
 
 You need
  - Windows 64-bit
- - Visual Studio Build Tools with "Desktop development with C++", CMake and Clang (or LLVM)
+ - Microsoft Visual Studio Build Tools (C++, a Windows SDK, CMake, Ninja and Clang). Setup installs any that
+   are missing after you accept Microsoft's license terms; Windows asks for administrator approval.
  - rexglue-sdk-0.16.0-win-amd64.zip (official ReXGlue release), placed next to this file
  - Your own game: the package file, or a folder with default.xex, ArcadeInfo.xml, Images and resources
  - About 3 GB free disk space

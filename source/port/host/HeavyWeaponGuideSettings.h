@@ -25,6 +25,7 @@ class GuideSettings {
       {"Display", "Language", "heavy_weapon_display.language"},
       {"Display", "Window Mode", "ui.fullscreen"},
       {"Display", "Monitor", "ui.monitor"},
+      {"Display", "Skip Intro Videos", "heavy_weapon.skip_intro_videos"},
       {"Display", "Show FPS", "heavy_weapon.show_fps"},
       {"Display", "Show Cosmetics", "heavy_weapon.show_cosmetics"},
       {"Display", "Main menu extras", "heavy_weapon.menu_extras"},

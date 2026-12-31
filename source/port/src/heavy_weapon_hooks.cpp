@@ -19,6 +19,7 @@
 #include "../host/guide/guide-source/include/rexglue_guide/guide.h"
 
 namespace rexglue_guide::stats { void ClickBoardRow(int row); }
+namespace heavy_weapon { bool SkipIntro(); }
 
 namespace {
 constexpr std::uint32_t kApp = 0x827A5640;  // pointer to the running game
@@ -542,10 +543,16 @@ extern "C" REX_FUNC(sub_824EC940) {
 // makes the game skip the call as it does when there is nothing to call.
 extern "C" REX_FUNC(sub_820CA570) {
   const auto app = Word(base, ctx.r3.u32 + 72);
-  if (!app || Word(base, app + 2684)) return __imp__sub_820CA570(ctx, base);
   const auto store = [base](std::uint32_t address, std::uint32_t value) {
     *reinterpret_cast<std::uint32_t*>(base + address) = _byteswap_ulong(value);
   };
+  // Skip Intro Videos: the logo screen counts down two fades before moving on. Only once the game
+  // is ready for what follows.
+  if (app && Word(base, app + 2684) && heavy_weapon::SkipIntro()) {
+    store(ctx.r3.u32 + 80, 0);
+    store(ctx.r3.u32 + 84, 0);
+  }
+  if (!app || Word(base, app + 2684)) return __imp__sub_820CA570(ctx, base);
   ctx.r1.u64 -= 256;  // room above the game's own stack frames
   const std::uint32_t none = ctx.r1.u32 + 16;
   store(none + 112, 0);
