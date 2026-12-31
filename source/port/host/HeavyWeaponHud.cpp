@@ -55,7 +55,7 @@ class HudSettings final : public rex::SettingOwner {
   REX_SETTING(bool, show_active_matches, true, "Show the Active Matches count on the main menu");
   REX_SETTING(bool, show_credits, true, "Show the welcome message and credits on the main menu");
   REX_SETTING(bool, show_unlock_notices, true, "Notify about levels, challenges and unlocks");
-  REX_SETTING(bool, skip_intro_videos, false, "Skip the logos shown when the game starts");
+  REX_SETTING(bool, skip_intro_videos, false, "Skip the logos shown when the game starts", rex::kRequiresRestart);
   REX_SETTING(bool, aim_crosshair, true, "Show a large crosshair in place of the mouse pointer while aiming");
   REX_SETTING(bool, controller_effects, true, "Impulse and adaptive triggers, red light bar when hit");
   REX_SETTING(bool, high_contrast, false, "Use a high-contrast clock and FPS display");

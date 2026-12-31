@@ -129,7 +129,22 @@ class GuideSettings {
     auto value = f.GetText();
     if (auto it = draft_.find(r.key); it != draft_.end()) value = it->second;
     if (!Editable(f)) {
-      menu.Button(name, {.detail = value, .disabled = true, .hint = "Set at startup"});
+      // Fixed by a launch option: show the choice's name, not the stored value.
+      std::string shown = value;
+      if (key == "heavy_weapon_display.language") {
+        shown = "System language";
+        for (const auto code : guide_lang::kCodes)
+          if (value == code) shown = guide_lang::LanguageName(code);
+      } else if (key == "ui.fullscreen") {
+        const auto exclusive = REX_SETTINGS().Find("ui.fullscreen_exclusive");
+        shown = value != "true" ? "Windowed"
+                : exclusive && exclusive.value()->GetText() == "true" ? "Fullscreen" : "Borderless";
+      } else if (key == "ui.monitor") {
+        if (value == "0") shown = "Default";
+      } else if (type == rex::SettingType::kBool) {
+        shown = value == "true" || value == "1" ? "On" : "Off";
+      }
+      menu.Button(name, {.detail = shown, .disabled = true, .hint = "Set at startup"});
       return;
     }
     auto set = [&](std::string v) {
