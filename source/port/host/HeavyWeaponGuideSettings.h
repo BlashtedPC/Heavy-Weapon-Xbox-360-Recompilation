@@ -1,4 +1,5 @@
 #pragma once
+#include <SDL3/SDL_video.h>
 #include "guide/guide-source/lang/guide_fonts.h"
 // Heavy Weapon's Game Settings page, laid out like UNO 2.0.1's (same category
 // tabs, same Save / Discard / Restore Defaults). Rows whose setting the SDK does
@@ -22,6 +23,8 @@ class GuideSettings {
   struct Row { const char* group; const char* label; const char* key; };
   static constexpr Row rows_[]{
       {"Display", "Language", "heavy_weapon_display.language"},
+      {"Display", "Window Mode", "ui.fullscreen"},
+      {"Display", "Monitor", "ui.monitor"},
       {"Display", "Show FPS", "heavy_weapon.show_fps"},
       {"Display", "Show Cosmetics", "heavy_weapon.show_cosmetics"},
       {"Display", "Main menu extras", "heavy_weapon.menu_extras"},
@@ -31,7 +34,6 @@ class GuideSettings {
       {"Display", "Show Active Matches", "heavy_weapon.show_active_matches"},
       {"Display", "Show Welcome and Credits", "heavy_weapon.show_credits"},
       {"Display", "Show Unlock Notifications", "heavy_weapon.show_unlock_notices"},
-      {"Display", "Fullscreen", "ui.fullscreen"},
       {"Display", "VSync", "gpu.vsync"},
       {"Display", "Graphics API", "gpu.driver"},
       {"Display", "Render Resolution", "heavy_weapon_display.render_resolution"},
@@ -50,6 +52,7 @@ class GuideSettings {
       {"Controls", "Triggers and light bar", "heavy_weapon.controller_effects"},
       {"Controls", "Controller left-stick deadzone", "hid.left_stick_deadzone"},
       {"Controls", "Guide button", "hid.guide_button"},
+      {"Keyboard & Mouse", "Large Aiming Crosshair", "heavy_weapon.aim_crosshair"},
       {"Keyboard & Mouse", "RexLiveless Guide", "rexliveless.guide_key"},
       {"Privacy", "Discord Rich Presence", "heavy_weapon.discord_rich_presence"},
       {"Privacy", "Streamer Mode", "rexliveless.streamer_mode"}};
@@ -132,6 +135,22 @@ class GuideSettings {
       if (v == f.GetText()) draft_.erase(r.key);
       else draft_[r.key] = std::move(v);
     };
+    if (key == "ui.fullscreen") {
+      // Borderless covers the screen; exclusive takes the display over.
+      const auto exclusive = REX_SETTINGS().Find("ui.fullscreen_exclusive");
+      if (!exclusive) return;
+      auto x = exclusive.value()->GetText();
+      if (auto it = draft_.find("ui.fullscreen_exclusive"); it != draft_.end()) x = it->second;
+      static const std::vector<std::string> modes{"Borderless", "Exclusive", "Windowed"};
+      int i = value != "true" ? 2 : x == "true" ? 1 : 0;
+      if (menu.Choice(name, &i, modes) && i >= 0 && i < 3) {
+        set(i == 2 ? "false" : "true");
+        const std::string wanted = i == 1 ? "true" : "false";
+        if (wanted == exclusive.value()->GetText()) draft_.erase("ui.fullscreen_exclusive");
+        else draft_["ui.fullscreen_exclusive"] = wanted;
+      }
+      return;
+    }
     if (type == rex::SettingType::kBool) {
       bool b = value == "true" || value == "1";
       if (menu.Toggle(name, &b)) set(b ? "true" : "false");
@@ -155,6 +174,16 @@ class GuideSettings {
         if (value == guide_lang::kCodes[n]) i = int(n) + 1;
       if (menu.Choice(name, &i, labels) && i >= 0 && i <= int(guide_lang::kCodes.size()))
         set(i ? std::string(guide_lang::kCodes[std::size_t(i - 1)]).c_str() : "system");
+      return;
+    }
+    if (key == "ui.monitor") {
+      int count = 0;
+      SDL_free(SDL_GetDisplays(&count));
+      std::vector<std::string> labels{"Default"};
+      for (int n = 1; n <= count; ++n) labels.push_back(std::to_string(n));
+      int i = int(std::strtol(value.c_str(), nullptr, 10));
+      if (i < 0 || i >= int(labels.size())) i = 0;
+      if (menu.Choice(name, &i, labels) && i >= 0 && size_t(i) < labels.size()) set(std::to_string(i));
       return;
     }
     if (key == "gpu.xenos.swap_post_effect") {

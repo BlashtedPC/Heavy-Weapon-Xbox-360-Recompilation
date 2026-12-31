@@ -145,6 +145,8 @@ void Aim(std::uint8_t* base, std::uint32_t state) {
   if (!focus || focus != board || Word(base, board) != kBoard) return;
   const auto at = input->GetPointer();
   if (!at.has_position || !at.window_width || !at.window_height) return;
+  // Not while a controller is in use: the crosshair is the mouse's.
+  if (!heavy_weapon::live_prompts::UsingPad()) pointer::aimed_at = pointer::Now();
   if (input->IsButtonDown(rex::MouseButton::kRight)) base[state + 7] = 0xFF;
   if (!input->IsButtonDown(rex::MouseButton::kLeft)) return;
   const auto tank = Word(base, Word(base, board + kBoardTanks));

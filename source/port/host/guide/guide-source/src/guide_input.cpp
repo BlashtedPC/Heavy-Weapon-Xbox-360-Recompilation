@@ -112,7 +112,11 @@ ListInput GuideDialog::HandleList(const NavInput& nav, ListView& v, Page& page, 
   if (count && v.rows.front().select_tab) {
     const auto& tabs = v.rows.front();
     int next = tabs.tab_index;
-    if (in.left || in.right) {
+    // A chosen list or slider row keeps left and right for itself.
+    const Row* row = page.selected >= 0 && page.selected < count ? &v.rows[size_t(page.selected)] : nullptr;
+    const bool row_takes = !page.tab_focus && row && row->Selectable() &&
+        ((row->slider && row->set_slider) || (row->step && !row->disabled));
+    if ((in.left || in.right) && !row_takes) {
       const auto total = int(tabs.tabs.size());
       next = (next + (in.right ? 1 : -1) + total) % total;
     }
@@ -120,6 +124,24 @@ ListInput GuideDialog::HandleList(const NavInput& nav, ListView& v, Page& page, 
       const auto& hit = v.tab_hits[i];
       if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) &&
           ImGui::IsMouseHoveringRect(hit.first, hit.second, false)) next = i;
+    }
+    if (next == tabs.tab_index) {
+      if (page.tab_focus) {
+        if (in.down) {
+          page.tab_focus = false;
+          audio::Play(Sound::kMove);
+        }
+        in.up = in.down = in.left = in.right = in.accept = false;
+      } else if (in.up) {
+        bool above = false;
+        for (int i = 0; i < page.selected && i < count; ++i) above = above || v.rows[size_t(i)].Selectable();
+        if (!above) {
+          page.tab_focus = true;
+          page.free_scroll = false;
+          in.up = false;
+          audio::Play(Sound::kMove);
+        }
+      }
     }
     if (next != tabs.tab_index) {
       tabs.select_tab(next);
@@ -233,6 +255,7 @@ ListInput GuideDialog::HandleList(const NavInput& nav, ListView& v, Page& page, 
     if (io.MouseDelta.x != 0 || io.MouseDelta.y != 0) {
       HoldScroll(page);
       page.selected = int(i);
+      page.tab_focus = false;
     }
     if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
       HoldScroll(page);

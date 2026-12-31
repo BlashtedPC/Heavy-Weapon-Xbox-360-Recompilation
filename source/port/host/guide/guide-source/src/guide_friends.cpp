@@ -113,6 +113,17 @@ void GuideDialog::GamercardRows(std::vector<Row>& rows, Page& page) {
   rows.push_back(NeedSignIn({.label = "Games", .glyph = Glyph::kTrophy, .activate = [this, gt = page.arg] {
                                Push({PageKind::kPlayerGames, "Games", gt});
                              }}));
+  if (!mine) {
+    const auto* who = FindFriend(page.arg);
+    uint64_t xuid = page.profile_xuid ? page.profile_xuid : who ? who->profile.xuid : 0;
+    for (const auto& card : net::OtherPlayerCards())  // someone in the match, by name
+      if (!xuid && card.gamertag == page.arg) xuid = card.xuid;
+    if (xuid) {
+      const bool muted = net::UnoVoiceMuted(xuid);
+      rows.push_back({.label = muted ? "Unmute Voice" : "Mute Voice",
+                      .activate = [xuid, muted] { net::SetUnoVoiceMuted(xuid, !muted); }});
+    }
+  }
   if (mine) {
     rows.push_back({.label = "Change Gamerpic", .activate = [this] { Push({PageKind::kChangeGamerpic, "Change Gamerpic"}); }});
     rows.push_back({.label = "Edit Motto", .activate = [this] { EditMotto(); }});
@@ -200,6 +211,7 @@ std::string GuideDialog::GamertagOf(uint64_t xuid) const {
     if (f.profile.xuid == xuid) return f.profile.gamertag;
   }
   if (const auto row = stats::CachedBoardPlayer(xuid)) return row->gamertag;
+  if (auto name = stats::KnownGamertag(xuid); !name.empty()) return name;
   // Someone else in the match: their player card says who they are (their picture then comes from their profile).
   for (const auto& card : net::OtherPlayerCards())
     if (card.xuid == xuid) return card.gamertag;

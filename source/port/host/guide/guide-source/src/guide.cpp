@@ -138,6 +138,12 @@ void GuideDialog::OnInputEvent(rex::InputEvent& event) {
     heavy_weapon_toast::Pointer().Reset();
     achievement_toast_hover_=false;
     achievement_toast_bounds_valid_=false;
+    // Alt+Tab: the game pauses as it does for system UI, and its pause menu stays up.
+    // An online match carries on behind it.
+    if (screen_ == Screen::kClosed && !title_ui_) {
+      SetTitleUi(true);
+      SetTitleUi(false);
+    }
     return;
   }
   if (event.type == Type::kResize) {
@@ -277,6 +283,12 @@ void GuideDialog::OnDraw(ImGuiIO& io) {
 
   NavInput in = input_.Poll(dt, keyboard_.active(), screen_ == Screen::kClosed ? -1 : controller_);
   pad_ = in.pad_used;
+  if (screen_ != Screen::kClosed && !keyboard_.active() && back_hint_.z > back_hint_.x &&
+      ImGui::IsMouseClicked(ImGuiMouseButton_Left) &&
+      ImGui::IsMouseHoveringRect({back_hint_.x, back_hint_.y}, {back_hint_.z, back_hint_.w}, false)) {
+    in.back = true;
+  }
+  back_hint_ = {};  // set again when it is drawn
   legend_pad_style_ = in.pad_style;
   Startup();
 

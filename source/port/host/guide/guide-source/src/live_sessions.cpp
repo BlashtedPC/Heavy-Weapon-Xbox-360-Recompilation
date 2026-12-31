@@ -461,8 +461,13 @@ uint32_t RequireLatestVersion(std::string* error = nullptr) {
       ? "Update Heavy Weapon to the latest version to play online: Guide > Settings > Preferences > Update and Restart, "
         "RecompLauncher or GitHub Releases. Offline play is still available."
       : "Couldn't check for Heavy Weapon updates. Try online again shortly. Offline play is still available.";
-  if (error) *error = text;
-  else REXSYS_WARN("{}", text);
+  if (error) {
+    *error = text;
+  } else {
+    REXSYS_WARN("{}", text);
+    if (decision == Decision::kUpdate) Notify("A newer version of Heavy Weapon is available", "Update and Restart");
+    else Notify("Couldn't Check for Updates", "");
+  }
   return decision == Decision::kUpdate ? 1150 : 1231;
 }
 

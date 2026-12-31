@@ -159,4 +159,4 @@ This project does not connect to Xbox Live. Certain online features rely on serv
 
 <p align="center">Building from source</p>
 
-<p align="center">This repository contains the Heavy Weapon port source and build scripts. No original game is distributed. The source is in <code>source/</code>; see <code>docs/BUILDING.md</code> for the Windows build steps. It corresponds to the v1.0.2 Windows release. See <code>docs/THIRD_PARTY_NOTICES.md</code> for dependency and artwork notices.</p>
+<p align="center">This repository contains the Heavy Weapon port source and build scripts. No original game is distributed. The source is in <code>source/</code>; see <code>docs/BUILDING.md</code> for the Windows build steps. It corresponds to the v1.0.3 Windows release. See <code>docs/THIRD_PARTY_NOTICES.md</code> for dependency and artwork notices.</p>

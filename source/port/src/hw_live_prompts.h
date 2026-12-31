@@ -176,4 +176,6 @@ inline void Follow(std::uint8_t* base, rex::hid::IInputSystem* input) {
     state.wanted = "xbox";
   if (state.wanted != state.shown) Draw(base);
 }
+// True once a controller was the last thing used; false for keys and mouse, and when prompts are fixed.
+inline bool UsingPad() { return state.on && !state.wanted.empty() && state.wanted != "keyboard"; }
 }  // namespace heavy_weapon::live_prompts

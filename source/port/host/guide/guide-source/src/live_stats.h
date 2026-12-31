@@ -41,5 +41,7 @@ struct Board {
 // it's missing or older than a few seconds, so call it every frame.
 Board TopRows(uint32_t view_id);
 std::optional<BoardRow> CachedBoardPlayer(uint64_t xuid);
+// The gamertag a leaderboard read gave for this player; empty if none has.
+std::string KnownGamertag(uint64_t xuid);
 
 }  // namespace rexglue_guide::stats

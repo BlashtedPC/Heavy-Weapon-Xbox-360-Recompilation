@@ -303,6 +303,7 @@ class GuideDialog final : public rex::ui::DialogBase, public rex::ui::IUIEventLi
   void DrawHeader(ImDrawList* dl, ImVec2 p0, ImVec2 p1, float a);
   // Button hints under the blade. Keyboard and mouse users get key names.
   void DrawLegend(ImDrawList* dl, ImVec2 pos, float a);
+  ImVec4 back_hint_{};  // where the Back / Close hint was last drawn; a click there presses it
   // Hints in a line from pos; returns where the line ends.
   float DrawHints(ImDrawList* dl, ImVec2 pos, const std::vector<LegendHint>& hints, float a);
   void DrawDisclaimer(ImDrawList* dl, ImVec2 p0, ImVec2 p1, float a);

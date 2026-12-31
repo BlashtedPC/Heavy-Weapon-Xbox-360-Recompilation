@@ -194,6 +194,28 @@ http::Response Api(const std::string& path, const json& body) {
   return http::Request(endpoint, "POST", path, body.dump(), s.token, "application/json", 5000);
 }
 
+// Who every leaderboard read has named, so a row the game shows can open a gamer card.
+std::mutex g_names_mutex;
+std::map<uint64_t, std::string> g_names;
+
+void RememberNames(const json& views) {
+  std::lock_guard lock(g_names_mutex);
+  for (const json& view : views) {
+    if (!view.is_object()) continue;
+    const auto rows = view.find("rows");
+    if (rows == view.end() || !rows->is_array()) continue;
+    for (const json& r : *rows) {
+      if (!r.is_object()) continue;
+      const auto id = r.find("xuid"), name = r.find("gamertag");
+      if (id == r.end() || !id->is_string() || name == r.end() || !name->is_string()) continue;
+      const auto& text = id->get_ref<const std::string&>();
+      uint64_t xuid = 0;
+      std::from_chars(text.data(), text.data() + text.size(), xuid, 16);
+      if (xuid && !name->get_ref<const std::string&>().empty()) g_names[xuid] = name->get<std::string>();
+    }
+  }
+}
+
 // The views of a read, in the order asked for; empty on failure.
 json Read(json query) {
   const auto r = Api("/api/leaderboards/read", query);
@@ -204,7 +226,9 @@ json Read(json query) {
   try {
     const auto body = json::parse(r.body);
     const auto list = body.find("views");
-    return list != body.end() && list->is_array() ? *list : json::array();
+    if (list == body.end() || !list->is_array()) return json::array();
+    RememberNames(*list);
+    return *list;
   } catch (...) {
     return json::array();
   }
@@ -752,6 +776,12 @@ std::optional<BoardRow> CachedBoardPlayer(uint64_t xuid) {
     for (const auto& row : entry.second.board.rows) if (row.xuid == xuid) return row;
   }
   return {};
+}
+
+std::string KnownGamertag(uint64_t xuid) {
+  std::lock_guard lock(g_names_mutex);
+  const auto found = g_names.find(xuid);
+  return found == g_names.end() ? std::string() : found->second;
 }
 
 }  // namespace rexglue_guide::stats

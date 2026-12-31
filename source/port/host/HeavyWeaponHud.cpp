@@ -10,6 +10,8 @@
 #include "hw_obs_server.h"
 #include "hw_signals.h"
 #include "../src/hw_pointer.h"
+#include <SDL3/SDL_mouse.h>
+#include <rex/hid/input_system.h>
 
 #include <vector>
 #include <utility>
@@ -53,6 +55,7 @@ class HudSettings final : public rex::SettingOwner {
   REX_SETTING(bool, show_active_matches, true, "Show the Active Matches count on the main menu");
   REX_SETTING(bool, show_credits, true, "Show the welcome message and credits on the main menu");
   REX_SETTING(bool, show_unlock_notices, true, "Notify about levels, challenges and unlocks");
+  REX_SETTING(bool, aim_crosshair, true, "Show a large crosshair in place of the mouse pointer while aiming");
   REX_SETTING(bool, controller_effects, true, "Impulse and adaptive triggers, red light bar when hit");
   REX_SETTING(bool, high_contrast, false, "Use a high-contrast clock and FPS display");
   REX_SETTING(bool, obs_public_status, false, "Serve a menu or playing status to OBS on this PC");
@@ -196,6 +199,7 @@ class HudDialog final : public rex::ui::DialogBase {
     presence_.Tick(running && hud_settings.discord_rich_presence.Get() &&
                        !discord::SettingOn("rexliveless.streamer_mode", false), doing);
     pointer::usable = running && !exclusive && ui_.IsFocused();
+    Crosshair(pointer::usable);
     if (!running || exclusive) return true;
     const auto* viewport = ImGui::GetMainViewport();
     if (!viewport || viewport->WorkSize.x <= 0 || viewport->WorkSize.y <= 0) return true;
@@ -262,6 +266,33 @@ class HudDialog final : public rex::ui::DialogBase {
   }
 
  private:
+  // The system pointer is small and white, hard to follow over explosions: draw our own while it aims.
+  void Crosshair(bool usable) {
+    auto* input = pointer::input.load();
+    const bool aiming = usable && input && hud_settings.aim_crosshair.Get() &&
+                        pointer::Now() - pointer::aimed_at.load() < 150;
+    if (aiming != cursor_hidden_) {
+      aiming ? SDL_HideCursor() : SDL_ShowCursor();
+      cursor_hidden_ = aiming;
+    }
+    if (!aiming) return;
+    const auto at = input->GetPointer();
+    const auto& io = ImGui::GetIO();
+    if (!at.has_position || !at.window_width || !at.window_height || io.DisplaySize.x <= 0) return;
+    const ImVec2 c{at.x * io.DisplaySize.x / at.window_width, at.y * io.DisplaySize.y / at.window_height};
+    const float r = std::min(io.DisplaySize.y, io.DisplaySize.x * 9 / 16) * 0.028f;  // of the 16:9 picture
+    auto* draw = ImGui::GetForegroundDrawList();
+    const ImU32 dark = IM_COL32(0, 0, 0, 230), bright = IM_COL32(70, 255, 90, 255);
+    for (const auto& [color, grow] : {std::pair{dark, r * 0.14f}, std::pair{bright, 0.0f}}) {
+      const float width = r * 0.13f + grow;
+      draw->AddCircle(c, r, color, 48, width);
+      for (const ImVec2 d : {ImVec2{1, 0}, ImVec2{-1, 0}, ImVec2{0, 1}, ImVec2{0, -1}})
+        draw->AddLine({c.x + d.x * r * 0.55f, c.y + d.y * r * 0.55f}, {c.x + d.x * r * 1.5f, c.y + d.y * r * 1.5f},
+                      color, width);
+      draw->AddCircleFilled(c, r * 0.1f + grow * 0.5f, color);
+    }
+  }
+  bool cursor_hidden_ = false;
   rex::ui::IUISystem& ui_;
   std::time_t minute_ = -1;
   std::string clock_;

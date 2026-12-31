@@ -6,7 +6,9 @@
 
 namespace heavy_weapon::version_gate {
 using Decision = rexglue_guide::sessions::uno_online_version::Decision;
-inline constexpr std::string_view kBuild = "1.0.0";
+// This release. The update check compares it with the newest published one, so a
+// stale value locks every player out of online play. make_release.py checks it.
+inline constexpr std::string_view kBuild = "1.0.3";
 
 inline Decision Evaluate(int status, std::string_view body, std::string_view build = kBuild) {
   using rexglue_guide::sessions::uno_online_version::Parse;

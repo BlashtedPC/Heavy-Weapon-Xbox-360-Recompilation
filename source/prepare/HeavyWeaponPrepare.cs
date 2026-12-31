@@ -4,9 +4,15 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 
 public static class HeavyWeaponPrepare
 {
+    [DllImport("kernel32.dll")]
+    static extern bool FreeConsole();
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern int MessageBoxW(IntPtr owner, string text, string caption, uint type);
+
     public static int Main(string[] args)
     {
         string game = null, output = null;
@@ -27,9 +33,18 @@ public static class HeavyWeaponPrepare
         command += play ? " -Wait" : " -Game \"" + game.TrimEnd('\\') + "\"";
         var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "WindowsPowerShell\\v1.0\\powershell.exe"), command);
         start.UseShellExecute = false;
+        if (play)
+        {
+            // Nothing to read while the game runs: close this window and keep PowerShell hidden.
+            FreeConsole();
+            start.CreateNoWindow = true;
+        }
         using (var process = Process.Start(start))
         {
             process.WaitForExit();
+            if (play && process.ExitCode != 0)
+                MessageBoxW(IntPtr.Zero, "Heavy Weapon could not start. Run setup again, and check the logs folder if it keeps happening.",
+                            "Heavy Weapon", 0x10);
             return process.ExitCode;
         }
     }

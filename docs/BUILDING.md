@@ -3,7 +3,7 @@
 `source/` is the Windows package without its binaries. From `source/` in PowerShell:
 
 ```powershell
-.\assemble.ps1 -ReleaseZip C:\Downloads\HeavyWeaponRecomp-v1.0.2-Windows-x64.zip
+.\assemble.ps1 -ReleaseZip C:\Downloads\HeavyWeaponRecomp-v1.0.3-Windows-x64.zip
 ```
 
 This checks every source file against the release ZIP, copies the runtime DLLs and the VR helper from it and compiles

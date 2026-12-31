@@ -81,6 +81,7 @@ void GuideDialog::DrawList(ImDrawList* dl, ListView& v, std::vector<Page>& stack
       v.tab_hits.push_back({lo, hi});
       const bool selected = row.tab_index == i;
       dl->AddRectFilled(lo, hi, WithAlpha(selected ? color::kGreen : IM_COL32(27, 35, 47, 255), ca), Px(5));
+      if (selected && page.tab_focus) dl->AddRect(lo, hi, WithAlpha(color::kText, ca), Px(5), 0, Px(3));
       TextFit(dl, Semibold(), Px(18), {lo.x + Px(8), lo.y + Px(7)}, WithAlpha(color::kText, ca),
               row.tabs[i], width - Px(17));
     }
@@ -176,8 +177,8 @@ void GuideDialog::DrawList(ImDrawList* dl, ListView& v, std::vector<Page>& stack
     const ImVec2 r0(l0.x + slide_x, ry), r1(l1.x + slide_x, ry + heights[i] - Px(2));
     v.row_hits.push_back({ImVec2(r0.x, std::max(r0.y, y)), ImVec2(r1.x, std::min(r1.y, l1.y))});
     std::pair<ImVec2, ImVec2> slider{};
-    if (row.Inner()) DrawInnerRow(dl, v, page, int(i), r0, r1, int(i) == page.selected, ca);
-    else if (row.tabs.empty()) DrawRow(dl, row, r0, r1, int(i) == page.selected, ca, &slider);
+    if (row.Inner()) DrawInnerRow(dl, v, page, int(i), r0, r1, int(i) == page.selected && !page.tab_focus, ca);
+    else if (row.tabs.empty()) DrawRow(dl, row, r0, r1, int(i) == page.selected && !page.tab_focus, ca, &slider);
     v.slider_hits.push_back(slider);
     if (!row.hint.empty() && ca > 0.9f) {
       const auto& hit = v.row_hits.back();

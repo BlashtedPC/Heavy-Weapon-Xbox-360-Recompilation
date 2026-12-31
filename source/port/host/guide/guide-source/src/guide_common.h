@@ -89,6 +89,7 @@ struct Page {
   std::string title;
   std::string arg;
   int selected = 0;
+  bool tab_focus = false;  // the tab bar, rather than a row, has the selection
   // An app menu's: its rows' keys as last built, for the selection to follow.
   std::vector<std::string> row_keys;
   std::map<std::string, InnerState> inner;  // by row key
