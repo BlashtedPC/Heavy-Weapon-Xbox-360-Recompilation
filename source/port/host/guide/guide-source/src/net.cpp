@@ -251,6 +251,9 @@ bool IsLocalAddress(uint32_t ip) {
 constexpr uint16_t kBasePort = 1001;
 constexpr uint16_t kSlotStride = 10;
 constexpr uint16_t kSlotCount = 8;
+// Player cards and the ping responder use these plus the slot's offset. Another recomp's ports (UNO's 61001,
+// Full Auto's voice 61021) move by the same steps, so a slot is only taken when ours are free too.
+constexpr uint16_t kSidePorts[]{61011, 61013};
 
 std::mutex g_offset_mutex;
 bool g_offset_resolved = false;
@@ -1305,7 +1308,13 @@ uint16_t PortOffset() {
     const uint16_t offset = uint16_t(slot * kSlotStride);
     const native_t a = ReservePort(uint16_t(kBasePort - 1 + offset));
     const native_t b = a == kBadNative ? kBadNative : ReservePort(uint16_t(kBasePort + offset));
-    if (a != kBadNative && b != kBadNative) {
+    bool sides = true;
+    for (const uint16_t port : kSidePorts) {
+      const native_t probe = ReservePort(uint16_t(port + offset));
+      if (probe == kBadNative) sides = false;
+      else CloseNative(probe);
+    }
+    if (a != kBadNative && b != kBadNative && sides) {
       g_reservations[uint16_t(kBasePort - 1 + offset)] = a;
       g_reservations[uint16_t(kBasePort + offset)] = b;
       g_offset = offset;
@@ -1313,6 +1322,7 @@ uint16_t PortOffset() {
       return g_offset;
     }
     if (a != kBadNative) CloseNative(a);
+    if (b != kBadNative) CloseNative(b);
   }
   REXSYS_WARN("Rexglue Guide: every System Link port slot is taken; using offset 0");
   return g_offset;
