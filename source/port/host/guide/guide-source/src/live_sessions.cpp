@@ -1159,8 +1159,10 @@ bool FriendJoinableSession(uint64_t xuid, uint8_t kid[8]) {
 
 OnlineActivity GetOnlineActivity() {
   const auto account = live::Snapshot();
-  OnlineActivity result{.signed_in = account.signed_in};
-  if (!account.signed_in || !REX_RUNTIME()) return result;
+  // A saved profile with no server connection is not signed in as far as matches go.
+  const bool online = account.signed_in && account.connected;
+  OnlineActivity result{.signed_in = online};
+  if (!online || !REX_RUNTIME()) return result;
 
   const auto title = sessions::TitleId();
   std::lock_guard lock(sessions::g_joinable_mutex);

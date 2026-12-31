@@ -157,6 +157,13 @@ class GuideSettings {
         set(i ? std::string(guide_lang::kCodes[std::size_t(i - 1)]).c_str() : "system");
       return;
     }
+    if (key == "gpu.xenos.swap_post_effect") {
+      // Off or standard FXAA only; the runtime's "fxaa_extreme" is not offered.
+      static const std::vector<std::string> labels{"Off", "Standard"};
+      int i = value == "none" || value.empty() ? 0 : 1;
+      if (menu.Choice(name, &i, labels)) set(i ? "fxaa" : "none");
+      return;
+    }
     if (key == "heavy_weapon_display.button_prompts") {
       static const char* const values[]{"auto", "xbox", "playstation", "switch", "steam", "keyboard"};
       const std::vector<std::string> labels{"Match my controller", "Xbox", "PlayStation", "Nintendo Switch",

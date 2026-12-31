@@ -1,5 +1,6 @@
 #include "../host/guide/guide-source/lang/guide_lang.h"
 #include "hw_live_prompts.h"
+#include <fstream>
 #include <SDL3/SDL_hints.h>
 #include <rex/app/title_app.h>
 #include <rex/gpu/graphics_system.h>
@@ -22,6 +23,7 @@
 #include <cmath>
 #ifdef _WIN32
 #include <windows.h>
+#include <shellapi.h>
 #endif
 
 namespace {
@@ -75,6 +77,34 @@ std::string GuideLanguage(const std::string& choice) {
 #endif
   return "en";
 }
+// Whether the saved settings or the launch ask for the runtime's "fxaa_extreme". Read here
+// because the SDK has not applied them yet: command line, then environment, then config file.
+bool AsksForFxaaExtreme(const std::filesystem::path& default_root) {
+  std::filesystem::path root = default_root, config;
+  std::wstring chosen;
+  int count = 0;
+  wchar_t** args = CommandLineToArgvW(GetCommandLineW(), &count);
+  for (int i = 1; args && i < count; ++i) {
+    const std::wstring_view arg(args[i]);
+    const auto value = [&](std::wstring_view name) {
+      return arg.starts_with(name) ? std::wstring(arg.substr(name.size())) : std::wstring();
+    };
+    if (auto v = value(L"--app.root="); !v.empty()) root = v;
+    if (auto v = value(L"--app.config_file="); !v.empty()) config = v;
+    if (auto v = value(L"--gpu.xenos.swap_post_effect="); !v.empty()) chosen = v;
+  }
+  if (args) LocalFree(args);
+  if (chosen.empty()) {
+    wchar_t env[32]{};
+    if (GetEnvironmentVariableW(L"REX_GPU_XENOS_SWAP_POST_EFFECT", env, 32)) chosen = env;
+  }
+  if (!chosen.empty()) return chosen == L"fxaa_extreme";
+  std::ifstream file(config.empty() ? root / "heavy_weapon.toml" : config);
+  for (std::string line; std::getline(file, line);)
+    if (line.find("swap_post_effect") != std::string::npos && line.find("fxaa_extreme") != std::string::npos)
+      return true;
+  return false;
+}
 class PlaytimeWindowListener final : public rex::ui::IUIEventListener {
  public:
   void OnUIEvent(const rex::ui::UIEvent& event) override {
@@ -116,6 +146,13 @@ class HeavyWeaponApp : public rex::app::TitleApp {
     };
     apply(display_settings.render_resolution.Get());
     follow_resolution_ = display_settings.render_resolution.OnChange(apply);
+    // FXAA is Off or standard. Watched from here, before the config file and command line
+    // load, so the runtime's "fxaa_extreme" is replaced before the renderer starts.
+    // FXAA is Off or standard. The graphics setting arrives with its plugin, so the runtime's
+    // "fxaa_extreme" is replaced now: the value waits for the plugin and outranks the file.
+    if (AsksForFxaaExtreme(root.Get()))
+      if (auto set = settings.SetText(rex::SettingLayer::kRuntime, "gpu.xenos.swap_post_effect", "fxaa"); !set)
+        REXSYS_WARN("{}", set.error().GetDescription());
     REX_TRY_VOID(heavy_weapon::RegisterHudSettings(settings));
     REX_TRY_VOID(heavy_weapon::controls::ApplyDefaults(settings));
     REX_TRY_VOID(settings.Register(heavy_weapon::controller_remap::g_controller_settings));
@@ -133,6 +170,9 @@ class HeavyWeaponApp : public rex::app::TitleApp {
     const auto app_root=std::filesystem::absolute(root.Get(),ec);
     if(ec || app_root.empty() || !app_root.is_absolute())
       return rex::Err(rex::ErrorCategory::kValidation,"Could not resolve the local Heavy Weapon application path");
+    if(const auto fxaa=REX_SETTINGS().Find("gpu.xenos.swap_post_effect"))
+      REXSYS_INFO("Heavy Weapon anti-aliasing: {}, waiting for restart: {}", fxaa.value()->GetText(),
+                  fxaa.value()->IsRestartPending());
     // Before the title starts: it reads the console language once.
     guide_lang::SetLanguage(GuideLanguage(display_settings.language.Get()));
     // The game ships the first seven console languages; anything else leaves it in English.
@@ -210,7 +250,7 @@ class HeavyWeaponApp : public rex::app::TitleApp {
         },
         .data_dir=app_root/"guide",.on_quit=[this]{RequestShutdown();},
         .save_settings=[] { (void)rex::app::SaveSettings(); },
-        .build="1.0.1",
+        .build="1.0.2",
         // The sign-in screen waits for the main menu: not over the logos, the intro or the title screen.
         .ready_for_sign_in=[]{return heavy_weapon::MainMenuLoaded();},
         .sign_in_description="Sign in to RexLiveless to add friends and access compatible online features."}));
