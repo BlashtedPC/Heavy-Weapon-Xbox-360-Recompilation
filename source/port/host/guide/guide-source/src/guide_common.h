@@ -102,6 +102,7 @@ struct Page {
   uint64_t profile_xuid = 0;
   int profile_gamerpic = -1;
   bool profile_name_verified = true;
+  int feed_rows = 0;  // a message thread's rows when last built
 };
 
 inline void HoldScroll(Page& page) {
@@ -271,6 +272,7 @@ struct Toast {
   std::optional<ui::Glyph> glyph;
   std::string line1, line2;
   int ring_player = -1;  // a sign-in: the Ring of Light around the picture, this player lit
+  uint64_t notification_id = 0;  // an invite, friend request and so on: what opening it shows
   float t = 0.0f;
   uint32_t achievement_id = 0;
   uint64_t achievement_epoch = 0;

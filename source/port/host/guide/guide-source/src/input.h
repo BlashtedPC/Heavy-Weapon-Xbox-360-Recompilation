@@ -17,6 +17,8 @@ struct PromptInput {
 
 // Called on the UI thread so the prompts follow the player's input.
 PromptInput TitlePromptInput();
+// The window gained or lost focus (told every frame by the Guide).
+void NoteWindowFocus(bool focused);
 
 // The pads together as one: buttons held (SDL_GamepadButton indices), the
 // left stick (y down) and the triggers (0..1).

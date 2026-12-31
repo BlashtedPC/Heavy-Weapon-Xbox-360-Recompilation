@@ -269,13 +269,14 @@ class HudDialog final : public rex::ui::DialogBase {
   // The system pointer is small and white, hard to follow over explosions: draw our own while it aims.
   void Crosshair(bool usable) {
     auto* input = pointer::input.load();
-    const bool aiming = usable && input && hud_settings.aim_crosshair.Get() &&
-                        pointer::Now() - pointer::aimed_at.load() < 150;
+    // With the crosshair turned off the system pointer stays for the mouse to aim with.
+    const bool aiming = usable && input && pointer::Now() - pointer::aimed_at.load() < 150 &&
+                        (pointer::pad.load() || hud_settings.aim_crosshair.Get());
     if (aiming != cursor_hidden_) {
       aiming ? SDL_HideCursor() : SDL_ShowCursor();
       cursor_hidden_ = aiming;
     }
-    if (!aiming) return;
+    if (!aiming || pointer::pad.load()) return;
     const auto at = input->GetPointer();
     const auto& io = ImGui::GetIO();
     if (!at.has_position || !at.window_width || !at.window_height || io.DisplaySize.x <= 0) return;

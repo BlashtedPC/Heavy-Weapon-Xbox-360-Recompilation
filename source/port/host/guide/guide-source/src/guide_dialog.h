@@ -23,6 +23,7 @@
 
 #include "backend.h"
 #include "guide_common.h"
+#include "HeavyWeaponToastGate.h"
 #include "imgui.h"
 #include "input.h"
 #include "keyboard.h"
@@ -199,6 +200,13 @@ class GuideDialog final : public rex::ui::DialogBase, public rex::ui::IUIEventLi
   void PumpSignedInFriends();
   void QueueMailToast(int user, std::string sender, std::vector<uint64_t> ids);
   bool OpenAchievementToast(int user, int controller);
+  bool OpenNotificationToast(int user, int controller);
+  bool OpenToast(int user, int controller, float dt);  // whatever the front pop-up is about
+  // A pop-up as the pointer gate knows it: an achievement by number, any other by which one it is.
+  static heavy_weapon_toast::Identity ToastIdentity(const Toast& t) {
+    if (t.achievement_id) return {t.achievement_id, t.achievement_epoch};
+    return {0, std::uint64_t(reinterpret_cast<std::uintptr_t>(&t))};
+  }
   bool OpenMailToast(int user, int controller, float dt);
   void EditMotto();
   void ConfirmSignOut();

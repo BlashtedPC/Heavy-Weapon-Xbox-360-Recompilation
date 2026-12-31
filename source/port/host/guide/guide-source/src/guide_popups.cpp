@@ -126,6 +126,8 @@ void GuideDialog::DrawToasts(ImDrawList* dl, float dt) {
   }
   if (toasts_.empty()) return;
   Toast& t = toasts_.front();
+  // Not over the publisher's intro: a sign-in is greeted once the main menu is up.
+  if (t.ring_player >= 0 && config_.ready_for_sign_in && !config_.ready_for_sign_in()) return;
   if (t.t == 0.0f) {
     audio::Play(Sound::kNotify);
     if (const auto queued = sign_in_friends::Shared().Queued(&t); queued && !queued->message_ids.empty())
@@ -146,14 +148,14 @@ void GuideDialog::DrawToasts(ImDrawList* dl, float dt) {
   const float w = std::max(Px(420), text_w + h + Px(48));
   const ImVec2 p0(std::floor((display_.x - w) * 0.5f), std::floor(display_.y - Px(150) + (1.0f - in) * Px(30)));
   const ImVec2 p1(p0.x + w, p0.y + h);
-  if(t.achievement_id && t.achievement_epoch==achievement_epoch_.load(std::memory_order_acquire) && a>0.5f &&
-      popups_ && screen_!=Screen::kSignIn && !busy_ && !keyboard_.active() && !external_keyboard_open_) {
+  if((!t.achievement_id || t.achievement_epoch==achievement_epoch_.load(std::memory_order_acquire)) && a>0.5f &&
+      t.line1 != "Gamer card unavailable" && popups_ && screen_!=Screen::kSignIn && !busy_ && !keyboard_.active() && !external_keyboard_open_) {
     achievement_toast_min_=p0;achievement_toast_max_=p1;
     achievement_toast_bounds_valid_=true;
     const auto remaining=std::chrono::duration<float>(std::min(kToastTime-t.t,0.25f));
     achievement_toast_bounds_expiry_=std::chrono::steady_clock::now()+
         std::chrono::duration_cast<std::chrono::steady_clock::duration>(remaining);
-    heavy_weapon_toast::Pointer().Present({{t.achievement_id,t.achievement_epoch},p0.x,p0.y,p1.x,p1.y,achievement_toast_bounds_expiry_});
+    heavy_weapon_toast::Pointer().Present({ToastIdentity(t),p0.x,p0.y,p1.x,p1.y,achievement_toast_bounds_expiry_});
     const ImVec2 mouse=ImGui::GetIO().MousePos;
     achievement_toast_hover_=mouse.x>=p0.x&&mouse.x<=p1.x&&mouse.y>=p0.y&&mouse.y<=p1.y;
   }
@@ -229,16 +231,37 @@ bool GuideDialog::OpenMailToast(int user, int controller, float dt) {
   // Use the current authenticated inbox name for the matching authoritative
   // message ID, never copy a conversations route out of untrusted toast text.
   const std::string sender = found->with;
-  const std::string body = found->text;
-  const auto time = found->time;
   sequence.Unqueue(&toast);
   toasts_.pop_front();
   OpenFor(user, controller);
   blade_ = BladeOf(kSocialBlade);
   Push({PageKind::kMessages, "Messages"});
   OpenConversation(sender);  // Existing read semantics apply only upon opening.
-  ShowMessage({sender + " - " + TimeAgo(time), body, {"Reply", "Close"}, 0,
-               [this, sender](int selected) { if (selected == 0) Compose(sender); }});
+  return true;
+}
+
+bool GuideDialog::OpenToast(int user, int controller, float dt) {
+  return OpenAchievementToast(user, controller) || OpenMailToast(user, controller, dt) ||
+         OpenNotificationToast(user, controller);
+}
+
+bool GuideDialog::OpenNotificationToast(int user, int controller) {
+  if (!popups_ || closing_ || busy_ || keyboard_.active() || draft_ || (config_.streamer_privacy_active && config_.streamer_privacy_active()) ||
+      user < 0 || user >= live::kMaxUsers || toasts_.empty()) return false;
+  const uint64_t id = toasts_.front().notification_id;
+  const auto& backend = backends_[user];
+  if (!id || !backend || !backend->signed_in()) return false;
+  const auto& list = backend->notifications();
+  const auto found = std::ranges::find(list, id, &Notification::id);
+  if (found == list.end()) return false;
+  const Notification n = *found;
+  sign_in_friends::Shared().Unqueue(&toasts_.front());
+  toasts_.pop_front();
+  achievement_toast_hover_ = false;
+  achievement_toast_bounds_valid_ = false;
+  OpenFor(user, controller);
+  blade_ = BladeOf(kSocialBlade);
+  OpenNotification(n);
   return true;
 }
 
@@ -255,6 +278,7 @@ void GuideDialog::OnNotification(int user, const Notification& n) {
   if (n.from.empty()) t.glyph = Glyph::kInfo;
   t.line1 = n.from.empty() ? "RexLiveless" : n.from;
   t.line2 = n.text;
+  t.notification_id = n.id;
   ShowToast(std::move(t));
 }
 

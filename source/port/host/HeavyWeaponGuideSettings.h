@@ -141,11 +141,11 @@ class GuideSettings {
       if (!exclusive) return;
       auto x = exclusive.value()->GetText();
       if (auto it = draft_.find("ui.fullscreen_exclusive"); it != draft_.end()) x = it->second;
-      static const std::vector<std::string> modes{"Borderless", "Exclusive", "Windowed"};
-      int i = value != "true" ? 2 : x == "true" ? 1 : 0;
+      static const std::vector<std::string> modes{"Fullscreen", "Borderless", "Windowed"};
+      int i = value != "true" ? 2 : x == "true" ? 0 : 1;
       if (menu.Choice(name, &i, modes) && i >= 0 && i < 3) {
         set(i == 2 ? "false" : "true");
-        const std::string wanted = i == 1 ? "true" : "false";
+        const std::string wanted = i == 0 ? "true" : "false";
         if (wanted == exclusive.value()->GetText()) draft_.erase("ui.fullscreen_exclusive");
         else draft_["ui.fullscreen_exclusive"] = wanted;
       }

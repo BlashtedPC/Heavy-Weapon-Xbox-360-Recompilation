@@ -1,5 +1,6 @@
 // The Guide: install, the dialog's frame, opening and closing, page stacks.
 
+#include <SDL3/SDL_keyboard.h>
 #include <cctype>
 #include <rexglue_guide/guide.h>
 
@@ -239,6 +240,7 @@ void GuideDialog::OnDraw(ImGuiIO& io) {
     const GuideDialog& dialog;
     ~InputCaptureScope() { g_input_held = dialog.input_held(); }
   } input_capture{*this};
+  NoteWindowFocus(SDL_GetKeyboardFocus() != nullptr);
 
   // Use the ImGui context supplied by the SDK's UI thread.
   struct ContextScope {
@@ -391,19 +393,24 @@ void GuideDialog::OnDraw(ImGuiIO& io) {
   auto& pointer=heavy_weapon_toast::Pointer();
   if (!toasts_.empty()) {
     const auto& t=toasts_.front();
-    if (pointer.Take({t.achievement_id,t.achievement_epoch},
-        t.achievement_epoch==achievement_epoch_.load(std::memory_order_acquire),
-        heavy_weapon_toast::Clock::now())) {
-      opened_mail=OpenAchievementToast(0,-1);
-    }
+    const auto identity=ToastIdentity(t);
+    bool pressed=pointer.Take(identity,
+        !t.achievement_id || t.achievement_epoch==achievement_epoch_.load(std::memory_order_acquire),
+        heavy_weapon_toast::Clock::now());
     // When an overlay already owns the pointer, the SDK may not dispatch the
     // physical button event to this listener. Route that ImGui click against
     // the same previous rendered snapshot before the underlying Guide row.
-    if (!opened_mail && !pointer.SawRawTouch() &&
+    pressed = pressed || (!pointer.SawRawTouch() &&
         ImGui::IsMouseClicked(ImGuiMouseButton_Left,false) &&
-        pointer.Hit({t.achievement_id,t.achievement_epoch},io.MousePos.x,io.MousePos.y,
-                    heavy_weapon_toast::Clock::now())) {
-      opened_mail=OpenAchievementToast(0,-1);
+        pointer.Hit(identity,io.MousePos.x,io.MousePos.y,heavy_weapon_toast::Clock::now()));
+    if (pressed) {
+      const bool achievement = t.achievement_id != 0;
+      opened_mail=OpenToast(0,-1,0.0f);
+      if (!opened_mail && !achievement && screen_==Screen::kClosed) {  // nothing of its own: the Guide
+        sign_in_friends::Shared().Unqueue(&toasts_.front());toasts_.pop_front();
+        achievement_toast_hover_=false;achievement_toast_bounds_valid_=false;
+        OpenFor(0,-1);opened_mail=true;
+      }
     }
   } else pointer.CancelPending();
   if (opened_mail) {
@@ -412,7 +419,7 @@ void GuideDialog::OnDraw(ImGuiIO& io) {
     drain_=true;
   } else if (toggle_requested_.exchange(false)) {
     // The keyboard's Guide key belongs to player 1.
-    if ((opened_mail = OpenAchievementToast(0, -1) || OpenMailToast(0, -1, dt))) {
+    if ((opened_mail = OpenToast(0, -1, dt))) {
       drain_ = true;
     } else if (screen_ != Screen::kClosed && !closing_) Close();
     else if (screen_ == Screen::kClosed) OpenFor(0, -1);
@@ -420,7 +427,7 @@ void GuideDialog::OnDraw(ImGuiIO& io) {
     const int player = PlayerFor(in.guide_from);
     if (player < 0) {
       // A controller that's no player: nothing to open.
-    } else if ((opened_mail = OpenAchievementToast(player, in.guide_from) || OpenMailToast(player, in.guide_from, dt))) {
+    } else if ((opened_mail = OpenToast(player, in.guide_from, dt))) {
       drain_ = true;
     } else if (screen_ == Screen::kClosed) {
       OpenFor(player, in.guide_from);

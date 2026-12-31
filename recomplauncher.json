@@ -125,20 +125,30 @@
       "group": "Display",
       "choices": [
         {
-          "label": "Windowed",
+          "label": "Fullscreen",
           "set": {
-            "ui/fullscreen": "false"
+            "ui/fullscreen": "true",
+            "ui/fullscreen_exclusive": "true"
           }
         },
         {
-          "label": "Fullscreen",
+          "label": "Borderless",
           "set": {
-            "ui/fullscreen": "true"
+            "ui/fullscreen": "true",
+            "ui/fullscreen_exclusive": "false"
+          }
+        },
+        {
+          "label": "Windowed",
+          "set": {
+            "ui/fullscreen": "false",
+            "ui/fullscreen_exclusive": "false"
           }
         }
       ],
       "defaults": {
-        "ui/fullscreen": "true"
+        "ui/fullscreen": "true",
+        "ui/fullscreen_exclusive": "false"
       }
     },
     {

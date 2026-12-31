@@ -171,7 +171,7 @@ void GuideDialog::SocialRows(std::vector<Row>& rows, Page&) {
                              .glyph = Glyph::kPeople,
                              .activate = [this] { Push({PageKind::kFriends, "Friends"}); }}));
   rows.push_back(NeedSignIn({.label = "Clubs", .glyph = Glyph::kPeople,
-                             .activate = [this] { Push({PageKind::kClubs, "Clubs"}); }}));
+                             .activate = [this] { NotSupported("Clubs", "RexLiveless does not currently support clubs."); }}));
   rows.push_back(NeedSignIn({.label = "Recent Players", .glyph = Glyph::kPeople, .activate = [this] {
     if (config_.recent_players) Push({PageKind::kRecentPlayers, "Recent Players"});
     else ShowMessage({"Recent Players", "This game does not support Recent Players.", {"OK"}});

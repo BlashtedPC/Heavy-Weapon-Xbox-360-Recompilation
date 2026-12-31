@@ -40,20 +40,23 @@ void GuideDialog::MessagesRows(std::vector<Row>& rows, Page&) {
 
 void GuideDialog::ConversationRows(std::vector<Row>& rows, Page& page) {
   backend_->MarkConversationRead(page.arg);
-  rows.push_back({.label = "Reply", .glyph = Glyph::kInvite, .activate = [this, gt = page.arg] { Compose(gt); }});
-  for (const Message& m : backend_->messages()) {
+  // A chat: oldest first, the newest at the bottom, then the box to write in.
+  const auto& inbox = backend_->messages();  // newest first
+  for (auto it = inbox.rbegin(); it != inbox.rend(); ++it) {
+    const Message& m = *it;
     if (m.with != page.arg) continue;
     const std::string from = m.sent ? backend_->me().gamertag : m.with;
     rows.push_back({.label = m.sent ? "You" : m.with,
                     .sub = m.text,
                     .detail = TimeAgo(m.time),
                     .gamerpic = m.sent ? backend_->me().gamerpic : m.with_gamerpic,
-                    .activate = [this, from, m] {
-                      ShowMessage({from + " - " + TimeAgo(m.time), m.text, {"Reply", "Close"}, 0,
-                                   [this, gt = m.with](int i) {
-                                     if (i == 0) Compose(gt);
-                                   }});
-                    }});
+                    .activate = [this, from, m] { ShowMessage({from + " - " + TimeAgo(m.time), m.text, {"Close"}}); }});
+  }
+  rows.push_back({.label = "Send Message", .glyph = Glyph::kInvite, .activate = [this, gt = page.arg] { Compose(gt); }});
+  // Open at the bottom, and stay there as messages arrive.
+  if (page.feed_rows != int(rows.size())) {
+    if (page.feed_rows == 0 || page.selected >= page.feed_rows - 1) page.selected = int(rows.size()) - 1;
+    page.feed_rows = int(rows.size());
   }
 }
 
@@ -63,7 +66,12 @@ void GuideDialog::NewMessageRows(std::vector<Row>& rows, Page&) {
                     .sub = f.online ? (f.status.empty() ? "Online" : f.status) : "Last seen " + TimeAgo(f.last_seen),
                     .gamerpic = f.profile.gamerpic,
                     .icon_dim = !f.online,
-                    .activate = [this, gt = f.profile.gamertag] { Compose(gt); }});
+                    .activate = [this, gt = f.profile.gamertag] {
+                      // Someone already written to: their thread, not a second one.
+                      for (const Message& m : backend_->messages())
+                        if (m.with == gt) return OpenConversation(gt);
+                      Compose(gt);
+                    }});
   }
   if (rows.empty()) rows.push_back({.label = "No friends yet", .sub = "Add some from the Social blade.", .disabled = true});
 }

@@ -145,8 +145,8 @@ void Aim(std::uint8_t* base, std::uint32_t state) {
   if (!focus || focus != board || Word(base, board) != kBoard) return;
   const auto at = input->GetPointer();
   if (!at.has_position || !at.window_width || !at.window_height) return;
-  // Not while a controller is in use: the crosshair is the mouse's.
-  if (!heavy_weapon::live_prompts::UsingPad()) pointer::aimed_at = pointer::Now();
+  pointer::aimed_at = pointer::Now();  // in play: the system pointer is hidden
+  pointer::pad = heavy_weapon::live_prompts::UsingPad();
   if (input->IsButtonDown(rex::MouseButton::kRight)) base[state + 7] = 0xFF;
   if (!input->IsButtonDown(rex::MouseButton::kLeft)) return;
   const auto tank = Word(base, Word(base, board + kBoardTanks));
@@ -475,6 +475,14 @@ void Point(PPCContext& ctx, std::uint8_t* base, std::uint32_t state) {
   }
   if (over && pressed) Press(kKeyA);  // a click on nothing presses nothing
 }
+// The wheel steps through the game's menus and lists; in play it does nothing.
+void Wheel() {
+  auto* input = heavy_weapon::pointer::input.load();
+  if (!input || !heavy_weapon::pointer::usable.load()) return;
+  const auto turns = input->TakeWheel();
+  if (!turns || heavy_weapon::pointer::Now() - heavy_weapon::pointer::aimed_at.load() < 150) return;
+  Press(turns > 0 ? kKeyUp : kKeyDown);
+}
 }  // namespace
 
 // The game's controller read (XamInputGetState for user r3 into r4).
@@ -487,6 +495,7 @@ extern "C" REX_FUNC(sub_824EC930) {
   FocusPrompt(ctx, base);
   Point(ctx, base, state);
   Aim(base, state);
+  Wheel();
   if (heavy_weapon::pointer::usable.load()) heavy_weapon::live_prompts::Follow(base, heavy_weapon::pointer::input.load());
   const auto app = Word(base, kApp);
   const auto manager = app ? Word(base, app + kAppWidgets) : 0;

@@ -32,14 +32,14 @@ auto FindOriginalEarned(const Records& records, std::uint32_t id, IsUnlocked is_
 class PointerGate {
  public:
   void Present(Presentation p) {
-    if (OriginalId(p.identity.id)) shown_=p;
+    if (p.identity.id == 0 || OriginalId(p.identity.id)) shown_=p;  // 0: a pop-up that is no achievement
     else shown_.reset();
   }
   void ClearPresentation() { shown_.reset(); }
   void CancelPending() { pending_.reset(); pending_touch_=false; }
   void Reset() { shown_.reset(); CancelPending(); held_=false; touch_.reset(); raw_touch_seen_=false; }
   [[nodiscard]] bool Matches(Identity id, Clock::time_point now) const {
-    return shown_ && OriginalId(id.id) && shown_->identity==id && now<shown_->expiry;
+    return shown_ && (id.id == 0 || OriginalId(id.id)) && shown_->identity==id && now<shown_->expiry;
   }
   [[nodiscard]] bool Hit(Identity current, float x, float y, Clock::time_point now) const {
     return Matches(current,now) && x>=shown_->left && x<=shown_->right &&

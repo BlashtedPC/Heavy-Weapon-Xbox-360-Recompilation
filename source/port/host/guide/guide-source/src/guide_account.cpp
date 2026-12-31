@@ -235,7 +235,12 @@ void GuideDialog::PumpSignedInFriends() {
 void GuideDialog::EditMotto() {
   OpenKeyboard({"Motto", "Tell people a little about yourself.", backend_->me().motto, false, 21,
                   [this](std::optional<std::string> text) {
-                    if (text) backend_->SetMotto(*text);
+                    if (!text) return;
+                    if (names::IsProhibitedText(*text)) {
+                      ShowMessage({"Motto", "Prohibited text. Choose a different motto.", {"OK"}});
+                      return;
+                    }
+                    backend_->SetMotto(*text);
                   }});
 }
 
