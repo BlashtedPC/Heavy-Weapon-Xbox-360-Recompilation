@@ -14,7 +14,7 @@
 
 ---
 
-<h2 align="center">RexLiveless, Multiplayer, Leaderboards, Achievements, Progression, and Challenges</h2>
+<h2 align="center">RexLiveless, Multiplayer, Voice Chat, Leaderboards, Achievements, Progression, and Challenges</h2>
 
 - The **RexLiveless Guide** brings back customizable profiles and gamerpics, friends lists, messaging, notifications, game invites, auto sign-in, and customizable Guide themes. **Cross-game invites** (desktop): accept an invite to another RexLiveless recomp on this PC and, after asking you, Heavy Weapon closes, starts that game and joins. The other game needs a version with cross-game invites. Press the tilde key (`~`) or your controller’s **Guide** button to open the **RexLiveless Guide**. You can change the keyboard shortcut in **Keyboard & Mouse → RexLiveless Guide**.
 - New in the Guide: your gamertag on a gold line with your years on RexLiveless and a five-star rating beneath it (feedback ratings are **not supported yet**), plus **Party** (**not supported yet**), **Social → Clubs** (**not supported yet**), and **Send Feedback** and **Report Player** on other players’ gamercards (both **not supported yet**). Your controller’s battery level shows above the Guide.
