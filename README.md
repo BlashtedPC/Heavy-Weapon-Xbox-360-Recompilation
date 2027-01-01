@@ -93,6 +93,10 @@
 </p>
 
 <p align="center">
+  <strong>Supported version:</strong> the Xbox Live Arcade release (title ID <code>58410810</code>). It is a download-only game, so there is no disc, and no title update is needed. Setup checks your files and stops if they are a different version.
+</p>
+
+<p align="center">
   <strong>Build tools:</strong> you don't need to add any by hand. If Visual Studio Build Tools, the Windows SDK, CMake, Ninja or Clang are missing, setup installs them after you accept Microsoft's license terms. Windows asks for administrator approval.
 </p>
 
