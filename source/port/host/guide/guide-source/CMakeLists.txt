@@ -60,6 +60,13 @@ function(rexglue_guide_attach target)
     ${dir}/src/xam_live.cpp
   )
   target_sources(${target} PRIVATE ${sources})
+  # Voice chat sound: Opus, WebRTC audio processing and Abseil (voice_dsp).
+  if(NOT TARGET uno_apm)
+    add_subdirectory(${dir}/voice_dsp/libs ${CMAKE_BINARY_DIR}/voice_dsp EXCLUDE_FROM_ALL)
+  endif()
+  target_sources(${target} PRIVATE ${dir}/voice_dsp/uno_voice_dsp.cpp)
+  target_include_directories(${target} PRIVATE ${dir}/voice_dsp)
+  target_link_libraries(${target} PRIVATE opus uno_apm)
   # src/assets.cpp includes "<asset>.inc" for each file in assets/: the bytes as
   # a comma-separated list, generated here since #embed needs clang 19.
   set(inc_dir ${CMAKE_BINARY_DIR}/rexglue_guide_assets)

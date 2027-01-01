@@ -1,6 +1,7 @@
 #include <algorithm>
 #include "hw_signals.h"
 
+#include <atomic>
 #include <bit>
 
 // Addresses in the player's own Heavy Weapon executable (title 58410810).
@@ -23,6 +24,8 @@ constexpr std::uint32_t kAppMission = 3072;
 constexpr std::uint32_t kAppMode = 5556;
 constexpr std::uint32_t kBoardTanks = 132;       // begin, end of the players' tanks
 constexpr std::uint32_t kTankType = 0x8200BE80;  // what a tank object starts with
+constexpr std::uint32_t kNetTankType = 0x82008650;  // and in an online match, one tank for each square
+std::atomic<int> local_seat{0};  // which of them is this player's
 constexpr std::uint32_t kTankScore = 368;    // a double; the screen shows int(it * 10) followed by a 0
 constexpr std::uint32_t kTankLives = 296;
 constexpr std::uint32_t kAppSounds = 2704;       // one countdown for each sound
@@ -32,6 +35,8 @@ bool Heard(Sound sound) {
   const auto app = Word(kApp).value_or(0);
   return app && std::int32_t(Word(app + kAppSounds + 4 * std::uint32_t(sound)).value_or(0)) > 0;
 }
+
+void SetLocalSeat(int seat) { local_seat = seat; }
 
 State Read() {
   State s;
@@ -86,8 +91,12 @@ State Read() {
   if (!board) return s;
   const auto begin = Word(board + kBoardTanks).value_or(0), end = Word(board + kBoardTanks + 4).value_or(0);
   if (!begin || end <= begin || end - begin > 16) return s;
-  const auto tank = Word(begin).value_or(0);
-  if (Word(tank).value_or(0) != kTankType) return s;
+  auto tank = Word(begin).value_or(0);
+  const auto type = Word(tank).value_or(0);
+  if (type != kTankType && type != kNetTankType) return s;
+  // In an online match the first tank is the host's; this player's is the one for their square.
+  const auto seat = std::uint32_t(local_seat.load());
+  if (type == kNetTankType && seat < (end - begin) / 4) tank = Word(begin + 4 * seat).value_or(0);
   s.playing = true;
   s.players = int((end - begin) / 4);
   s.mission = int(Word(app + kAppMission).value_or(0));

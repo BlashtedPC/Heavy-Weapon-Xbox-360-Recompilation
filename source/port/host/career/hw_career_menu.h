@@ -3,6 +3,8 @@
 #include "hw_art.h"
 #include "hw_career.h"
 #include "hw_country_flags.h"
+#include <algorithm>
+#include <array>
 #include "hw_music.h"
 #include "ui.h"
 #include <rexglue_guide/guide.h>
@@ -89,16 +91,45 @@ inline void DrawCosmetics(Menu& menu) {
   menu.Tabs("Cosmetics", &tab, {"Nameplates", "Frames", "Flag"});
   const auto r = Store().Snapshot();
   if (tab == 2) {
-    std::vector<std::string> names{"None"};
-    for (const auto name : kCountryFlagNames) names.emplace_back(name);
-    int flag = r.flag;
-    if (menu.Choice("Country flag", &flag, names)) Store().SetFlag(flag);
-    if (flag > 0)
-      menu.Button(names[std::size_t(flag)], {.sub = "Shown next to your name in online lobbies.", .disabled = true,
-          .preview = [flag](rexglue_guide::ui::Textures&, ImDrawList& draw, float x, float y, float size, bool) {
-            DrawFlag(&draw, unsigned(flag), {x, y + size * .1f}, size);
-          }});
-    else menu.Text("Optional. Shown next to your name in online lobbies.", Menu::Tone::kDim);
+    // UNO's picker: a search box over every country, A to Z.
+    static const auto order = [] {
+      std::array<unsigned, kCountryFlagNames.size()> ids{};
+      for (unsigned i = 0; i < ids.size(); ++i) ids[i] = i + 1;
+      std::sort(ids.begin(), ids.end(),
+                [](unsigned a, unsigned b) { return kCountryFlagNames[a - 1] < kCountryFlagNames[b - 1]; });
+      // Where most players are: these come first.
+      auto next = ids.begin();
+      for (const std::string_view top : {"United States (US)", "Canada (CA)", "United Kingdom (GB)"}) {
+        const auto at = std::find_if(next, ids.end(), [top](unsigned id) { return kCountryFlagNames[id - 1] == top; });
+        if (at != ids.end()) std::rotate(next++, at, at + 1);
+      }
+      return ids;
+    }();
+    const auto folded = [](std::string_view text) {
+      std::string result(text);
+      for (auto& ch : result)
+        if (ch >= 'A' && ch <= 'Z') ch = char(ch + 'a' - 'A');
+      return result;
+    };
+    static std::string query;
+    // The search lasts while the list is on screen: come back and it's empty.
+    static int shown = 0;
+    const int frame = ImGui::GetFrameCount();
+    if (frame - shown > 2) query.clear();
+    shown = frame;
+    menu.TextField("Find country", &query, 32);
+    if (menu.Button("Off", {.detail = r.flag ? "" : "Equipped"})) Store().SetFlag(0);
+    const auto search = folded(query);
+    for (const unsigned id : order) {
+      const auto name = kCountryFlagNames[id - 1];
+      if (!search.empty() && folded(name).find(search) == std::string::npos) continue;
+      if (menu.Button(std::string(name),
+                      {.detail = int(id) == r.flag ? "Equipped" : "",
+                       .preview = [id](rexglue_guide::ui::Textures&, ImDrawList& draw, float x, float y, float size,
+                                       bool) { DrawFlag(&draw, id, {x, y + size * .1f}, size); }}))
+        Store().SetFlag(int(id));
+    }
+    menu.Text("Shown next to your name in online lobbies.", Menu::Tone::kDim);
     return;
   }
   for (const auto& c : kCosmetics) {

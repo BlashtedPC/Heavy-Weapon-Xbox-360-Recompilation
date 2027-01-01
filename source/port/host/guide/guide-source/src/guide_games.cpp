@@ -29,6 +29,8 @@
 #include "live_stats.h"
 #include "sign_in_friends.h"
 
+#include "uno_public_profile.h"
+
 namespace rexglue_guide {
 
 using namespace ui;
@@ -287,6 +289,121 @@ void GuideDialog::PlayerGameRows(std::vector<Row>& rows, Page& page) {
   }
   if (rows.empty()) rows.push_back({.label = uno_achievements_only ? "No achievements unlocked yet"
                                                                   : "Nothing unlocked or ranked yet", .disabled = true});
+}
+
+int GuideDialog::GamerpicOf(const std::string& gamertag) const {
+  if (gamertag == backend_->me().gamertag) return backend_->me().gamerpic;
+  if (const Friend* f = FindFriend(gamertag)) return f->profile.gamerpic;
+  const auto found = PublicProfile(gamertag);
+  return found ? found->gamerpic : -1;
+}
+
+// The games to compare in: the one running first, then theirs, then yours.
+void GuideDialog::CompareGamesRows(std::vector<Row>& rows, Page& page) {
+  const std::string them = page.arg, me = backend_->me().gamertag, here = CurrentTitleId();
+  std::vector<Row> unused;  // asks the server for both lists
+  Page mine{PageKind::kPlayerGames, "", me}, other{PageKind::kPlayerGames, "", them};
+  PlayerGamesRows(unused, mine);
+  PlayerGamesRows(unused, other);
+  const auto& a = player_games_[them];
+  const auto& b = player_games_[me];
+  if (a.at < -999.0f) {
+    rows.push_back({.label = "Loading...", .disabled = true});
+    return;
+  }
+  std::vector<std::string> ids{here};
+  std::map<std::string, PlayedGame> known;
+  for (const auto* list : {&a.value, &b.value}) {
+    for (const PlayedGame& g : *list) {
+      if (known.emplace(g.title_id, g).second && g.title_id != here) ids.push_back(g.title_id);
+    }
+  }
+  for (const std::string& id : ids) {
+    if (id.empty()) continue;
+    Row row{.label = "This Game"};
+    if (const auto it = known.find(id); it != known.end()) {
+      row.label = it->second.name;
+      row.lazy_icon = [this, id, v = it->second.icon](bool* loading) { return GameIcon(id, v, loading); };
+    }
+    row.activate = [this, them, id, name = row.label] {
+      Push({PageKind::kCompare, name, them + "|" + id});
+    };
+    rows.push_back(std::move(row));
+  }
+}
+
+void GuideDialog::CompareRows(std::vector<Row>& rows, Page& page) {
+  compare_score_[0] = compare_score_[1] = 0;
+  const size_t bar = page.arg.find('|');
+  if (bar == std::string::npos) return;
+  const std::string them = page.arg.substr(0, bar), title_id = page.arg.substr(bar + 1);
+  const std::string me_key = backend_->me().gamertag + "|" + title_id;
+  std::vector<Row> unused;  // asks the server for both
+  Page mine{PageKind::kPlayerGame, "", me_key}, other{PageKind::kPlayerGame, "", page.arg};
+  PlayerGameRows(unused, mine);
+  PlayerGameRows(unused, other);
+  const auto& a = player_game_[me_key];
+  const auto& b = player_game_[page.arg];
+  const bool running = title_id == CurrentTitleId();
+  if (b.at < -999.0f || (!running && a.at < -999.0f)) {
+    rows.push_back({.label = "Loading...", .disabled = true});
+    return;
+  }
+  if (!b.error.empty() && b.value.achievements.empty()) {
+    rows.push_back({.label = "Couldn't load the game", .sub = b.error, .disabled = true});
+    return;
+  }
+  struct Item {
+    std::string label, description;
+    uint32_t score = 0;
+    int64_t icon = 0;
+    ui::ImageRef picture{};
+    bool me = false, them = false;
+  };
+  std::map<uint32_t, Item> items;
+  // The running game lists all of its achievements, unlocked or not.
+  if (auto* kernel = running ? REX_RUNTIME() : nullptr) {
+    auto& manager = kernel->GetAchievementManager();
+    const auto remote = OwnRemoteAchievementIds();
+    for (const auto& x : manager.ListAchievements()) {
+      Item& item = items[x.id];
+      item.label = x.label;
+      item.score = x.gamerscore;
+      item.picture = AchievementIcon(x);
+      item.me = manager.IsUnlocked(x.id) || remote.contains(x.id);
+      if (item.me) item.description = x.description;  // locked ones may be secret
+    }
+  }
+  const auto add = [&items](const std::vector<AchievementRecord>& list, bool Item::*who) {
+    for (const AchievementRecord& x : list) {
+      Item& item = items[x.id];
+      if (item.label.empty()) {
+        item.label = x.label;
+        item.score = x.gamerscore;
+      }
+      if (!item.icon) item.icon = x.icon;
+      item.*who = true;
+    }
+  };
+  add(a.value.achievements, &Item::me);
+  add(b.value.achievements, &Item::them);
+  for (const auto& [id, item] : items) {
+    if (item.me) compare_score_[0] += item.score;
+    if (item.them) compare_score_[1] += item.score;
+    Row row{.label = item.label, .sub = std::to_string(item.score) + " G"};
+    row.compare = {item.me, item.them};
+    row.icon = item.picture;
+    if (!row.icon && item.icon) {
+      row.lazy_icon = [this, title_id, id = id, v = item.icon](bool* loading) {
+        return RemoteAchievementIcon(title_id, id, v, loading);
+      };
+    }
+    row.activate = [this, name = item.label, description = item.description, score = item.score] {
+      ShowMessage({name, (description.empty() ? "" : description + "\n\n") + std::to_string(score) + " G", {"Back"}});
+    };
+    rows.push_back(std::move(row));
+  }
+  if (rows.empty()) rows.push_back({.label = "No achievements unlocked yet", .disabled = true});
 }
 
 std::string GuideDialog::PlayerGameSummary(const Page& page) {

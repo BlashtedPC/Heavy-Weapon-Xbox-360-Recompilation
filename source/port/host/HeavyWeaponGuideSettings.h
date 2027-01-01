@@ -48,6 +48,10 @@ class GuideSettings {
       {"Display", "High-Contrast Clock", "heavy_weapon.high_contrast"},
       {"Audio", "Mono Audio", "apu.sdl.mono"},
       {"Audio", "Mute audio", "apu.mute"},
+      {"Audio", "Voice Chat", "heavy_weapon.voice_chat"},
+      {"Audio", "Friends Only", "heavy_weapon.voice_friends_only"},
+      {"Audio", "Voice Chat Volume (%)", "heavy_weapon.voice_chat_volume"},
+      {"Audio", "Open Microphone (optional)", "heavy_weapon.voice_open_mic"},
       {"Controls", "Controller vibration", "hid.vibration"},
       {"Controls", "Button prompts", "heavy_weapon_display.button_prompts"},
       {"Controls", "Triggers and light bar", "heavy_weapon.controller_effects"},
@@ -55,6 +59,7 @@ class GuideSettings {
       {"Controls", "Guide button", "hid.guide_button"},
       {"Keyboard & Mouse", "Large Aiming Crosshair", "heavy_weapon.aim_crosshair"},
       {"Keyboard & Mouse", "RexLiveless Guide", "rexliveless.guide_key"},
+      {"Keyboard & Mouse", "Push to talk", "heavy_weapon.push_to_talk_key"},
       {"Privacy", "Discord Rich Presence", "heavy_weapon.discord_rich_presence"},
       {"Privacy", "Hide Notifications", "rexliveless.streamer_mode"}};
 
@@ -77,10 +82,6 @@ class GuideSettings {
     } else if (group == "Online") {
       menu.Button("Show Other Players' Avatars", {.detail = "Unsupported", .disabled = true});
       menu.Text("This game does not support Xbox 360 avatars.", Menu::Tone::kDim);
-    } else if (group == "Audio") {
-      menu.Button("Voice Chat", {.detail = "Disabled", .disabled = true});
-      menu.Text("RexLiveless does not currently support voice chat capabilities at this time.",
-                Menu::Tone::kDim);
     } else if (group == "Controls") {
       menu.Page("Controller remapping",
                 [](Menu& page) { controller_remap::DrawControllerMap(page); });
@@ -90,10 +91,7 @@ class GuideSettings {
       menu.Text("Connect an OpenXR headset (Meta Quest Link, SteamVR and others) before starting Heavy Weapon.",
                 Menu::Tone::kDim);
     } else if (group == "Privacy") {
-      menu.Text("OBS overlay: add http://127.0.0.1:19464/ as a Browser source. It only shows whether you are in a "
-                "menu or playing.", Menu::Tone::kDim);
-      menu.Text("Discord shows whether you are in the menus, on a mission or in Survival. Streamer Mode "
-                "hides it.", Menu::Tone::kDim);
+      menu.Text("Discord shows whether you are in the menus, on a mission or in Survival.", Menu::Tone::kDim);
     }
     menu.Text("Changes marked restart required take effect after reopening Heavy Weapon.",
               Menu::Tone::kDim);

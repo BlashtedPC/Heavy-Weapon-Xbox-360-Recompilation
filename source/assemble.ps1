@@ -25,7 +25,7 @@ Push-Location "$PSScriptRoot\prepare"
 try {
     & "$llvm\llvm-rc.exe" -FO helper.res HeavyWeaponPrepare.rc
     if ($LASTEXITCODE) { throw 'The launcher helper resource did not compile.' }
-    & "$llvm\clang-cl.exe" -nologo -O2 -MT -EHsc -utf-8 -std:c++17 HeavyWeaponPrepare.cpp helper.res "-Fe$PSScriptRoot\heavy_weapon_prepare.exe" -link user32.lib -SUBSYSTEM:CONSOLE -MANIFEST:EMBED "-MANIFESTUAC:level='asInvoker' uiAccess='false'"
+    & "$llvm\clang-cl.exe" -nologo -O2 -MT -EHsc -utf-8 -std:c++17 HeavyWeaponPrepare.cpp helper.res "-Fe$PSScriptRoot\heavy_weapon_prepare.exe" -link user32.lib -SUBSYSTEM:CONSOLE -MANIFEST:EMBED -MANIFESTINPUT:HeavyWeaponPrepare.manifest "-MANIFESTUAC:level='asInvoker' uiAccess='false'"
     if ($LASTEXITCODE) { throw 'The launcher helper did not compile.' }
     Remove-Item helper.res, *.obj -ErrorAction SilentlyContinue
 } finally { Pop-Location }

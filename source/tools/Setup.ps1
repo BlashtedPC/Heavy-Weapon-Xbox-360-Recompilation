@@ -11,7 +11,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $package = Split-Path $PSScriptRoot -Parent
-$version = '1.1.0'
+$version = '1.2.0'
 $install = if ($InstallRoot) { [IO.Path]::GetFullPath($InstallRoot) } else { Join-Path $package 'Installed' }
 $sdkUrl = 'https://github.com/rexglue/rexglue-sdk/releases/download/v0.16.0/rexglue-sdk-0.16.0-win-amd64.zip'
 $sdkSha = '1156440A4F7B765B6B2542B4FCCDF530103ECA9FFC0C89E8CE92D188CF0E5577'
@@ -157,7 +157,7 @@ if (!$Jobs) {
 $sdkArg = $sdk.Replace('\', '/')
 $obj = Join-Path $install 'obj'
 Invoke-Step 'Preparing the build' $cmake @('-S', (Join-Path $install 'port'), '-B', $obj, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
-    "-DCMAKE_MAKE_PROGRAM=$ninja", "-DCMAKE_CXX_COMPILER=$($clang.Replace('\','/'))", "-DCMAKE_PREFIX_PATH=$sdkArg", "-DHEAVY_WEAPON_SDK_ROOT=$sdkArg")
+    "-DCMAKE_MAKE_PROGRAM=$ninja", "-DCMAKE_C_COMPILER=$($toolchain.Clang.Replace('\','/'))", "-DCMAKE_CXX_COMPILER=$($clang.Replace('\','/'))", "-DCMAKE_PREFIX_PATH=$sdkArg", "-DHEAVY_WEAPON_SDK_ROOT=$sdkArg")
 try {
     Invoke-Step "Compiling Heavy Weapon with $Jobs job(s); this may take a couple minutes" $cmake @('--build', $obj, '--target', 'heavy_weapon', '--parallel', "$Jobs")
 } catch {

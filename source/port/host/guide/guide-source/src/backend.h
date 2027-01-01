@@ -24,6 +24,7 @@ struct Profile {
   uint32_t gamerscore = 0;
   std::string motto;
   int64_t created_at = 0;  // Account creation, Unix seconds; zero if not reported.
+  std::string zone;        // Gamer zone; empty if not set or not reported.
   // The systems they've played on, from the first: "windows", "linux",
   // "macos", "android", "ios", "switch", "playstation".
   std::vector<std::string> platforms;
@@ -180,6 +181,7 @@ class Backend {
   virtual void SignOut() = 0;
   virtual void SetGamerpic(int gamerpic, Callback done) = 0;
   virtual void SetMotto(const std::string& motto) = 0;
+  virtual void SetZone(const std::string&) {}
 
   // Social
   virtual const std::vector<Friend>& friends() const = 0;

@@ -90,6 +90,8 @@ std::vector<Row> GuideDialog::BuildRows(Page& page) {
     case PageKind::kConfig: ConfigRows(rows, page); break;
     case PageKind::kPlayerGames: PlayerGamesRows(rows, page); break;
     case PageKind::kPlayerGame: PlayerGameRows(rows, page); break;
+    case PageKind::kCompareGames: CompareGamesRows(rows, page); break;
+    case PageKind::kCompare: CompareRows(rows, page); break;
     case PageKind::kChangeGamerpic: ChangeGamerpicRows(rows, page); break;
     case PageKind::kGamerpicGames: GamerpicGamesRows(rows, page); break;
     case PageKind::kGamerpicGame: break;  // drawn as a grid

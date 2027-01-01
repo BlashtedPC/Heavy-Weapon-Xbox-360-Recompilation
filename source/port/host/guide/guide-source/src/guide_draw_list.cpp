@@ -19,6 +19,8 @@
 #include "imgui.h"
 #include "live_stats.h"
 
+#include "uno_gamer_zone.h"
+
 namespace rexglue_guide {
 
 using namespace ui;
@@ -102,6 +104,26 @@ void GuideDialog::DrawList(ImDrawList* dl, ListView& v, std::vector<Page>& stack
            summary + " unlocked", Px(1.2f));
       y += Px(28);
     }
+  }
+  if (page.kind == PageKind::kCompare) {
+    // Over the rows' two columns: you, then them, with each one's score.
+    const size_t bar = page.arg.find('|');
+    const std::string them = page.arg.substr(0, bar);
+    const float column = Px(86), right = l1.x + slide_x - Px(18), size = Px(44);
+    for (int i = 0; i < 2; ++i) {
+      const float cx = right - column * (1.5f - float(i));
+      const int pic = i == 0 ? backend_->me().gamerpic : GamerpicOf(them);
+      if (pic >= 0) {
+        Image(dl, textures_.Gamerpic(pic), ImVec2(cx - size / 2, y), ImVec2(cx + size / 2, y + size),
+              WithAlpha(color::kWhite, ca), Px(4));
+      }
+      const std::string score = std::to_string(compare_score_[i]) + " G";
+      Text(dl, Regular(), Px(18), ImVec2(cx - Measure(Regular(), Px(18), score).x / 2, y + size + Px(2)),
+           WithAlpha(color::kTextDim, ca), score);
+    }
+    TextFit(dl, Semibold(), Px(20), ImVec2(l0.x + Px(16) + slide_x, y + Px(20)), WithAlpha(color::kText, ca), them,
+            l1.x - l0.x - column * 2 - Px(40));
+    y += size + Px(30);
   }
   if (page.kind == PageKind::kPlayerGame) {
     const std::string summary = PlayerGameSummary(page);
@@ -363,6 +385,19 @@ void GuideDialog::DrawRow(ImDrawList* dl, const Row& row, ImVec2 r0, ImVec2 r1, 
     right -= s - Px(8);
   }
   if (!row.avatars.empty()) right -= Px(18);
+  if (row.compare) {
+    // Their column on the right, yours before it: a trophy, or a dash.
+    const float column = Px(86);
+    for (const bool has : {row.compare->second, row.compare->first}) {
+      const float cx = right - column * 0.5f;
+      if (has) {
+        DrawGlyph(dl, Glyph::kTrophy, ImVec2(cx, cy), Px(34), WithAlpha(IM_COL32(255, 209, 90, 255), a));
+      } else {
+        dl->AddRectFilled(ImVec2(cx - Px(9), cy - Px(2)), ImVec2(cx + Px(9), cy + Px(2)), dim);
+      }
+      right -= column;
+    }
+  }
   if (row.slider) {
     // Track, the filled part, and a knob at the value.
     const float w = Px(220), bh = Px(8);
@@ -539,6 +574,13 @@ float GuideDialog::DrawGamercard(ImDrawList* dl, ImVec2 pos, float right, const 
   Text(dl, Regular(), Px(20), ImVec2(tx, i0.y + Px(44)), WithAlpha(color::kTextDim, a),
        std::to_string(profile.gamerscore) + " G");
   TextFit(dl, Regular(), Px(20), ImVec2(tx, i0.y + Px(70)), WithAlpha(color::kTextDim, a), status, right - tx - Px(14));
+  // The gamer zone, bottom right.
+  const int zone = mine ? zones::Load(config_.data_dir, backend_->me().xuid) : zones::Index(profile.zone);
+  if (zone > 0) {
+    const ImVec2 size = Measure(Semibold(), Px(18), zones::kNames[zone]);
+    Text(dl, Semibold(), Px(18), ImVec2(c1.x - size.x - Px(14), i0.y + s - Px(21)),
+         WithAlpha(IM_COL32(245, 205, 96, 255), a), zones::kNames[zone]);
+  }
   float badge_y = g1.y + Px(12);
   if (!profile.motto.empty()) {
     const ImVec2 ms = Measure(Regular(), Px(18), "\"" + profile.motto + "\"");

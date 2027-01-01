@@ -20,6 +20,10 @@
 #include "live_sessions.h"
 #include "live_stats.h"
 
+#include "uno_gamer_zone.h"
+
+#include "uno_gamer_zone.h"
+
 namespace rexglue_guide {
 
 using namespace ui;
@@ -110,10 +114,35 @@ void GuideDialog::GamercardRows(std::vector<Row>& rows, Page& page) {
                     .disabled = true});
     return;
   }
+  // The invites come first on another player's card.
+  if (!mine) {
+    const Friend* f = name_match;
+    rows.push_back(NeedSignIn({.label = "Invite to Game",
+                    .disabled = f && !f->online,
+                    .activate = [this, gt = page.arg] {
+                      const std::string session = sessions::HostedSessionId();
+                      if (session.empty()) {
+                        ShowMessage({"Invite to Game", "Host an online lobby first, then invite " + gt + ".", {"OK"}});
+                        return;
+                      }
+                      backend_->SendInvite(gt, session, [this, gt](const Result& r) {
+                        if (r.ok) ShowToast({.glyph = Glyph::kInvite, .line1 = "Invite sent", .line2 = "to " + gt});
+                        else ShowMessage({"Invite to Game", r.error, {"OK"}});
+                      });
+                    }}));
+    rows.push_back(NeedSignIn({.label = "Invite to Party", .activate = [this] {
+                                 NotSupported("Party", "RexLiveless does not currently support party chat.");
+                               }}));
+  }
   // Their games, achievements and leaderboard places.
   rows.push_back(NeedSignIn({.label = "Games", .glyph = Glyph::kTrophy, .activate = [this, gt = page.arg] {
                                Push({PageKind::kPlayerGames, "Games", gt});
                              }}));
+  if (!mine) {
+    rows.push_back(NeedSignIn({.label = "Compare Achievements", .activate = [this, gt = page.arg] {
+                                 Push({PageKind::kCompareGames, "Compare Achievements", gt});
+                               }}));
+  }
   if (!mine) {
     const auto* who = FindFriend(page.arg);
     uint64_t xuid = page.profile_xuid ? page.profile_xuid : who ? who->profile.xuid : 0;
@@ -128,6 +157,17 @@ void GuideDialog::GamercardRows(std::vector<Row>& rows, Page& page) {
   if (mine) {
     rows.push_back({.label = "Change Gamerpic", .activate = [this] { Push({PageKind::kChangeGamerpic, "Change Gamerpic"}); }});
     rows.push_back({.label = "Edit Motto", .activate = [this] { EditMotto(); }});
+    const uint64_t me = backend_->me().xuid;
+    const int zone = zones::Load(config_.data_dir, me);
+    const auto choose = [this, me](int next) {
+      if (!backend_->signed_in() || backend_->me().xuid != me) return;
+      zones::Save(config_.data_dir, me, next);
+      backend_->SetZone(zones::kNames[next]);
+    };
+    rows.push_back({.label = "Gamer Zone",
+                    .detail = zones::kNames[zone],
+                    .activate = [choose, zone] { choose((zone + 1) % zones::kCount); },
+                    .step = [choose, zone](int d) { choose((zone + d + zones::kCount) % zones::kCount); }});
   } else if (!FindFriend(page.arg)) {
     // Someone the title showed (XShowGamerCardUI) who isn't a friend.
     rows.push_back({.label = "Send Friend Request", .activate = [this, gt = page.arg] {
@@ -140,21 +180,7 @@ void GuideDialog::GamercardRows(std::vector<Row>& rows, Page& page) {
                       });
                     }});
   } else {
-    const Friend* f = FindFriend(page.arg);
     rows.push_back({.label = "Send Message", .activate = [this, gt = page.arg] { Compose(gt); }});
-    rows.push_back({.label = "Invite to Game",
-                    .disabled = !f || !f->online,
-                    .activate = [this, gt = page.arg] {
-                      const std::string session = sessions::HostedSessionId();
-                      if (session.empty()) {
-                        ShowMessage({"Invite to Game", "Host an online lobby first, then invite " + gt + ".", {"OK"}});
-                        return;
-                      }
-                      backend_->SendInvite(gt, session, [this, gt](const Result& r) {
-                        if (r.ok) ShowToast({.glyph = Glyph::kInvite, .line1 = "Invite sent", .line2 = "to " + gt});
-                        else ShowMessage({"Invite to Game", r.error, {"OK"}});
-                      });
-                    }});
     rows.push_back({.label = "Remove Friend", .activate = [this, gt = page.arg] {
                       ShowMessage({"Remove Friend", "Remove " + gt + " from your friends list?",
                                    {"Remove", "Cancel"}, 0, [this, gt](int i) {
@@ -174,6 +200,10 @@ void GuideDialog::NotSupported(const std::string& title, const std::string& text
 // Another player's card: the 360's Send Feedback and Report. RexLiveless can't
 // take either yet, so each says so, and every card shows five empty stars.
 void GuideDialog::PlayerReviewRows(std::vector<Row>& rows) {
+  // The 360 showed another player's friends; RexLiveless has no way to ask yet.
+  rows.push_back(NeedSignIn({.label = "View Friends", .activate = [this] {
+                               NotSupported("View Friends", "RexLiveless does not currently support viewing another player's friends.");
+                             }}));
   rows.push_back(NeedSignIn({.label = "Send Feedback", .activate = [this] {
                                NotSupported("Send Feedback", "RexLiveless does not currently support sending player feedback.");
                              }}));

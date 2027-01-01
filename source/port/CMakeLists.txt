@@ -3,7 +3,7 @@
 # The SDK package provides rexglue_project and the rexglue_setup_* functions.
 
 cmake_minimum_required(VERSION 3.25)
-project(heavy_weapon LANGUAGES CXX)
+project(heavy_weapon LANGUAGES C CXX)  # C: the voice chat libraries
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -50,5 +50,5 @@ heavy_weapon_attach_hud(heavy_weapon)
 include(host/AttachGuide.cmake)
 heavy_weapon_attach_guide(heavy_weapon)
 target_include_directories(heavy_weapon PRIVATE host/guide/guide-source/src host/career host/guide/guide-source/third_party)
-target_sources(heavy_weapon PRIVATE host/career/hw_skins.cpp host/career/hw_music.cpp host/career/hw_signals.cpp)
+target_sources(heavy_weapon PRIVATE host/career/hw_skins.cpp host/career/hw_music.cpp host/career/hw_signals.cpp host/career/hw_voice_icon.cpp)
 target_link_libraries(heavy_weapon PRIVATE SDL3::SDL3)

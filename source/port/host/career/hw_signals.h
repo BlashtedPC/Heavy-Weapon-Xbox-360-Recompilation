@@ -27,6 +27,8 @@ struct State {
   int mission = 0;       // mission mode: how many missions come before this one
 };
 State Read();
+// The square this player had in the last online lobby.
+void SetLocalSeat(int seat);
 // The game's own sound numbers. It counts a number down for a moment after playing one.
 enum class Sound : std::uint32_t { kTankDestroyed = 10, kLevelComplete = 58, kDanger = 61, kAirRaid = 69 };
 bool Heard(Sound sound);

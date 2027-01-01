@@ -16,3 +16,7 @@
 ## HarfBuzz
 
 The Guide shapes Arabic, Indic and other joined scripts with HarfBuzz 15.2.0, under its "Old MIT" licence (`source/port/host/guide/guide-source/lang/harfbuzz/COPYING`).
+
+## Voice chat
+
+Voice chat is built from Opus 1.6.1 (BSD), WebRTC audio processing 2.1 (BSD, with its patent grant in `PATENTS`) and Abseil 20240722.0 (Apache-2.0). Their sources and licence texts are under `source/port/host/guide/guide-source/voice_dsp/libs/`.

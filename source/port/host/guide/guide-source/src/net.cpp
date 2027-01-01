@@ -1082,6 +1082,15 @@ std::jthread g_card_worker;
 // Voice travels with the cards (voice.h): same port, same checks on who is speaking.
 constexpr int kCardDatagram = 1200;
 static_assert(voice::kLargestPacket + kHeaderSize + kRelayHeaderSize <= kCardDatagram);
+// When each player was last heard talking; 0 is this player.
+std::mutex g_has_voice_mutex;
+std::unordered_map<uint64_t, std::chrono::steady_clock::time_point> g_has_voice;
+std::mutex g_talking_mutex;
+std::unordered_map<uint64_t, std::chrono::steady_clock::time_point> g_talking;
+void MarkTalking(uint64_t xuid, std::chrono::steady_clock::time_point now) {
+  std::lock_guard lock(g_talking_mutex);
+  g_talking[xuid] = now;
+}
 std::mutex g_voice_mutes_mutex;
 std::unordered_set<uint64_t> g_voice_mutes;
 
@@ -1164,6 +1173,7 @@ void CardWorker(std::stop_token stop) {
   std::chrono::steady_clock::time_point next_send{}, next_register{};
   voice::Session talk;
   std::vector<voice::Session::Member> members;
+  std::vector<std::pair<uint32_t, uint64_t>> speakers;
   std::chrono::steady_clock::time_point next_members{};
   while (!stop.stop_requested()) {
     const auto now = std::chrono::steady_clock::now();
@@ -1209,6 +1219,7 @@ void CardWorker(std::stop_token stop) {
     if (config.enabled && now >= next_members) {
       next_members = now + std::chrono::milliseconds(200);
       members.clear();
+      speakers.clear();
       const auto me = live::Snapshot();
       if (me.signed_in) {
         std::vector<std::pair<uint32_t, uint64_t>> playing;
@@ -1219,6 +1230,7 @@ void CardWorker(std::stop_token stop) {
                 now - peer.voice_last_game_packet < std::chrono::seconds(30))
               playing.emplace_back(token, peer.addr.Xuid());
         }
+        speakers = playing;
         for (const auto& [token, xuid] : playing)
           members.push_back({token,
                              std::any_of(me.friends.begin(), me.friends.end(),
@@ -1230,6 +1242,16 @@ void CardWorker(std::stop_token stop) {
     talk.Tick(now, config, members, [&](uint32_t token, const uint8_t* data, size_t size) {
       SendDatagram(socket, data, uint32_t(size), {kCardPort, token});
     });
+    if (config.enabled) {
+      if (talk.SelfTalking(now)) MarkTalking(0, now);
+      for (const auto& [token, xuid] : speakers)
+        if (talk.Talking(token, now)) MarkTalking(xuid, now);
+      for (const auto& [token, xuid] : speakers)
+        if (talk.Heard(token, now)) {
+          std::lock_guard lock(g_has_voice_mutex);
+          g_has_voice[xuid] = now;
+        }
+    }
     // 20 ms voice frames need a short wait; cards alone do not.
     std::this_thread::sleep_for(std::chrono::milliseconds(config.enabled && !members.empty() ? 10 : 100));
   }
@@ -1240,6 +1262,18 @@ void CardWorker(std::stop_token stop) {
 
 // --------------------------------------------------------------- public --
 
+bool UnoTalking(uint64_t xuid) {
+  std::lock_guard lock(g_talking_mutex);
+  const auto found = g_talking.find(xuid);
+  return found != g_talking.end() &&
+         std::chrono::steady_clock::now() - found->second < std::chrono::milliseconds(350);
+}
+
+bool UnoHasVoice(uint64_t xuid) {
+  std::lock_guard lock(g_has_voice_mutex);
+  const auto found = g_has_voice.find(xuid);
+  return found != g_has_voice.end() && std::chrono::steady_clock::now() - found->second < std::chrono::seconds(1);
+}
 bool UnoVoiceMuted(uint64_t xuid) {
   std::lock_guard lock(g_voice_mutes_mutex);
   return g_voice_mutes.contains(xuid);

@@ -6,7 +6,7 @@ set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(BUILD_API_LAYERS OFF CACHE BOOL "" FORCE)
 set(DYNAMIC_LOADER OFF CACHE BOOL "" FORCE)
 add_subdirectory("${OPENXR_SDK}" OpenXR-SDK EXCLUDE_FROM_ALL)
-add_executable(HeavyWeaponVrScreen screen.cpp)
+add_executable(HeavyWeaponVrScreen screen.cpp screen.rc screen.manifest)
 target_compile_features(HeavyWeaponVrScreen PRIVATE cxx_std_20)
 # Keep the build folder out of the released binary.
 if(MSVC)

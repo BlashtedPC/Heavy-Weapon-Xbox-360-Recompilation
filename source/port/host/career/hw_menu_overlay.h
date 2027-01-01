@@ -96,6 +96,20 @@ inline bool SameName(std::string_view a, std::string_view b) {  // the game and 
 }
 // The lobby's four squares in the game's 1280x720 picture: each player's frame round their square, their nameplate
 // behind their name, their rank bottom right and their country flag above it.
+inline void DrawSpeaker(ImDrawList& draw, ImVec2 lo, float u) {  // 17 x 17 units
+  const ImVec2 hi{lo.x + 17 * u, lo.y + 17 * u};
+  draw.AddRectFilled(lo, hi, IM_COL32(14, 12, 24, 235), 4 * u);
+  draw.AddRect(lo, hi, IM_COL32(110, 232, 120, 255), 4 * u, 0, 1.4f * u);
+  const auto at = [&](float x, float y) { return ImVec2{lo.x + x * u, lo.y + y * u}; };
+  draw.AddRectFilled(at(3, 6), at(5.5f, 11), IM_COL32_WHITE);
+  const ImVec2 cone[]{at(5.5f, 6), at(9, 3), at(9, 14), at(5.5f, 11)};
+  draw.AddConvexPolyFilled(cone, 4, IM_COL32_WHITE);
+  for (const float radius : {2.5f, 5.0f}) {
+    draw.PathArcTo(at(9.5f, 8.5f), radius * u, -0.85f, 0.85f, 8);
+    draw.PathStroke(IM_COL32(110, 232, 120, 255), 0, 1.3f * u);
+  }
+}
+
 inline void DrawLobby(ImFont* font, bool cosmetics, const std::array<std::string, 4>& seats) {
   const auto* view = ImGui::GetMainViewport();
   auto* draw = ImGui::GetBackgroundDrawList();
@@ -264,6 +278,26 @@ inline PictureRect Picture() {
   const ImVec2 size{1280 * k, 720 * k};
   return {{view->Pos.x + (view->Size.x - size.x) / 2, view->Pos.y + (view->Size.y - size.y) / 2}, size};
 }
+
+// Outside the lobby: who is talking, down the left of the picture.
+inline void DrawTalkers(ImFont* font) {
+  const auto picture = Picture();
+  const float k = picture.size.y / 720.f;
+  auto* draw = ImGui::GetForegroundDrawList();
+  const auto account = rexglue_guide::live::Snapshot();
+  float y = picture.pos.y + picture.size.y * .42f;
+  const auto row = [&](std::uint64_t xuid, const std::string& name) {
+    if (!rexglue_guide::net::UnoTalking(xuid)) return;
+    const float x = picture.pos.x + 12 * k;
+    DrawSpeaker(*draw, {x, y}, 1.4f * k);
+    guide_lang::AddText(*draw, font, 19 * k, {x + 31 * k, y + 3.5f * k}, IM_COL32(0, 0, 0, 230), name.c_str());
+    guide_lang::AddText(*draw, font, 19 * k, {x + 30 * k, y + 2.5f * k}, IM_COL32_WHITE, name.c_str());
+    y += 30 * k;
+  };
+  if (account.signed_in) row(0, account.me.gamertag);
+  for (const auto& c : rexglue_guide::net::OtherPlayerCards()) row(c.xuid, c.gamertag);
+}
+
 
 struct Parts { bool ticker, challenges, matches, credits, back_bar; };
 inline void Draw(ImFont* font, float clock_width, const Parts& show) {

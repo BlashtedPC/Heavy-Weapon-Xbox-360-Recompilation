@@ -63,6 +63,10 @@ std::optional<UnoCosmetics> FindUnoCosmetics(std::string_view gamertag);
 std::optional<UnoCosmetics> FindUnoCosmeticsForXuid(uint64_t xuid);
 std::string UnoPeerGamertag(uint64_t xuid);
 std::optional<uint64_t> UnoPeerXuid(std::string_view gamertag);
+// Was this player heard talking just now? 0 asks about this player's own microphone.
+bool UnoTalking(uint64_t xuid);
+// Has this player's voice chat answered just now?
+bool UnoHasVoice(uint64_t xuid);
 bool UnoVoiceMuted(uint64_t xuid);
 void SetUnoVoiceMuted(uint64_t xuid, bool muted);
 bool UnoVideoHidden(uint64_t xuid);

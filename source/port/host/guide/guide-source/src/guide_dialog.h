@@ -157,6 +157,10 @@ class GuideDialog final : public rex::ui::DialogBase, public rex::ui::IUIEventLi
   // A profile's games, and one game of theirs (arg: gamertag '|' title id).
   void PlayerGamesRows(std::vector<Row>& rows, Page& page);
   void PlayerGameRows(std::vector<Row>& rows, Page& page);
+  void CompareGamesRows(std::vector<Row>& rows, Page& page);
+  void CompareRows(std::vector<Row>& rows, Page& page);
+  int GamerpicOf(const std::string& gamertag) const;
+  uint32_t compare_score_[2] = {};  // you, them; for the page's header
   std::string PlayerGameSummary(const Page& page);  // its achievements and gamerscore
   // A game's icon an admin put on the server, or 0 (none, or downloading).
   // `version`: the icon's, as a listing gave it; -1: the server's game list.

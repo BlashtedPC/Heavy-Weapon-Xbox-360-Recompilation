@@ -1014,6 +1014,89 @@
       }
     },
     {
+      "id": "voice_chat",
+      "label": "Voice Chat",
+      "group": "Audio",
+      "help": "In-game voice chat with the players in your match.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/voice_chat": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/voice_chat": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/voice_chat": "false"
+      }
+    },
+    {
+      "id": "voice_friends_only",
+      "label": "Voice Chat: Friends Only",
+      "group": "Audio",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/voice_friends_only": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/voice_friends_only": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/voice_friends_only": "false"
+      }
+    },
+    {
+      "id": "voice_open_mic",
+      "label": "Open Microphone",
+      "group": "Audio",
+      "help": "Off: hold the push to talk key (T) to speak.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "heavy_weapon/voice_open_mic": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "heavy_weapon/voice_open_mic": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "heavy_weapon/voice_open_mic": "false"
+      }
+    },
+    {
+      "id": "voice_chat_volume",
+      "label": "Voice Chat Volume",
+      "group": "Audio",
+      "slider": {
+        "key": "heavy_weapon/voice_chat_volume",
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "format": "%.0f%%"
+      },
+      "defaults": {
+        "heavy_weapon/voice_chat_volume": "100"
+      }
+    },
+    {
       "id": "prompts",
       "label": "Button prompts",
       "group": "Controls",

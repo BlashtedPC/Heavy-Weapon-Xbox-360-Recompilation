@@ -44,7 +44,7 @@ constexpr unsigned kTitleId = 0x58410810;
 class HudSettings final : public rex::SettingOwner {
  public:
   HudSettings() : SettingOwner("heavy_weapon") {}
-  REX_SETTING(bool, discord_rich_presence, true, "Show what you are doing in Heavy Weapon on Discord; Streamer Mode hides it");
+  REX_SETTING(bool, discord_rich_presence, true, "Show what you are doing in Heavy Weapon on Discord");
   REX_SETTING(bool, show_fps, true, "Show FPS next to the local clock");
   REX_SETTING(bool, show_cosmetics, true, "Show nameplates, lobby frames and flags");
   REX_SETTING(bool, menu_extras, true, "Show the challenges, information panel and ticker on the main menu");
@@ -103,6 +103,11 @@ class Follow {
     if (now >= next_) {
       next_ = now + 0.25;
       const auto s = running ? signals::Read() : signals::State{};
+      if (s.lobby)
+        for (int seat = 0; seat < 4; ++seat)
+          if (const auto account = rexglue_guide::live::Snapshot(); account.signed_in && s.seats[seat] == account.me.gamertag)
+            signals::SetLocalSeat(seat);
+      if (s.menu) signals::SetLocalSeat(0);
       const auto today = career::Now();
       bool hit = false;
       std::int64_t points = 0;
@@ -188,7 +193,6 @@ class HudDialog final : public rex::ui::DialogBase {
     const bool exclusive = ui_.IsExclusiveInputActive();
     if (local_playtime) local_playtime->Observe(running && ui_.IsFocused(),playtime::Now());
     const auto doing = follow_.Tick(running);
-    // OBS browser source: only "menu" or "playing", and nothing while the Guide is open.
     music::Pause(!ui_.IsFocused());
     presence_.Tick(running && hud_settings.discord_rich_presence.Get(), doing);
     pointer::usable = running && !exclusive && ui_.IsFocused();
@@ -246,6 +250,7 @@ class HudDialog final : public rex::ui::DialogBase {
           .credits = hud_settings.show_credits.Get(), .back_bar = screen.back_bar});
     } else if (screen.known && !screen.front && !screen.playing)
       menu_overlay::DrawLobby(font, hud_settings.show_cosmetics.Get(), screen.seats);
+    if (screen.playing) menu_overlay::DrawTalkers(font);
     if (!*label) return true;
     const ImVec2 start{edge.x - width, edge.y};
     const ImVec2 end{edge.x, edge.y + size + 8 * scale};
