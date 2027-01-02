@@ -4,12 +4,14 @@
 #include "hw_signals.h"
 
 #include <chrono>
+#include <optional>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
 
 #include <rex/logging/log_category.h>
 #include <rex/settings_registry.h>
+#include <rexglue_guide/guide.h>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -23,7 +25,33 @@ struct Activity {
   bool operator==(const Activity&) const = default;
 };
 
+// The game's own Xbox Live presence lines (its XEX, strings 43-46, 66, 128 and 155), split over Discord's
+// two lines. Context 0x8001 says which one applies.
+inline std::optional<Activity> LivePresence() {
+  const auto value = [](std::uint32_t id) { return rexglue_guide::TitleValue(id).value_or(0); };
+  const auto mode = rexglue_guide::TitleValue(0x8001);
+  if (!mode) return std::nullopt;
+  const auto mission = [&] { return "Mission " + std::to_string(value(0x10000008)); };
+  const auto players = [&] { return std::to_string(value(0x10000009)) + " player(s)"; };
+  // {hour}{c1}{min}{c0}{sec}: contexts 1 and 0 are ":" or ":0".
+  const auto time = [&] {
+    return std::to_string(value(0x1000000C)) + (value(1) ? ":0" : ":") + std::to_string(value(0x1000000B)) +
+           (value(0) ? ":0" : ":") + std::to_string(value(0x1000000A));
+  };
+  switch (*mode) {
+    case 0: return Activity{"Main Menu", ""};
+    case 1: return Activity{"Mission Mode", mission() + ", " + players()};
+    case 2: return Activity{"Survival Mode", time() + ", " + players()};
+    case 3: return Activity{"Pause", ""};
+    case 4: return Activity{"Boss Mode", mission()};
+    case 5: return Activity{"Survival mode over Xbox Live", time() + ", " + players()};
+    case 6: return Activity{"Lobby", ""};
+    default: return std::nullopt;
+  }
+}
+
 inline Activity Describe(const signals::State& s) {
+  if (const auto live = LivePresence()) return *live;
   if (!s.known) return {"Playing Heavy Weapon", ""};
   if (s.menu) return {"At the Main Menu", "Choosing a game mode"};
   if (!s.playing) return {"In the Menus", ""};

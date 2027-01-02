@@ -19,7 +19,7 @@ struct State {
   bool menu = false;     // the main menu is up
   bool lobby = false;    // a mode's waiting screen, with the tank squares
   bool back_bar = false;  // the screen has the game's BACK bar along the bottom
-  bool front = false;    // any menu screen before a lobby or a match, where the main menu's extras stay
+  bool front = false;    // the main menu or one of its own screens, where our panels show
   bool playing = false;  // a mission or survival is on screen
   std::array<std::string, 4> seats;  // in a lobby, the name in each square; empty when nobody is there
   std::int64_t score = 0;

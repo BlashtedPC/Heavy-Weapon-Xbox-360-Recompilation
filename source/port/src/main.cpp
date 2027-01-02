@@ -258,7 +258,7 @@ class HeavyWeaponApp : public rex::app::TitleApp {
         },
         .data_dir=app_root/"guide",.on_quit=[this]{RequestShutdown();},
         .save_settings=[] { (void)rex::app::SaveSettings(); },
-        .build="1.2.0",
+        .build="1.2.1",
         // The sign-in screen waits for the main menu: not over the logos, the intro or the title screen.
         .ready_for_sign_in=[]{return heavy_weapon::MainMenuLoaded();},
         .sign_in_description="Sign in to RexLiveless to add friends and access compatible online features."}));

@@ -3,6 +3,7 @@
 
 #include <atomic>
 #include <bit>
+#include <string>
 
 // Addresses in the player's own Heavy Weapon executable (title 58410810).
 namespace heavy_weapon::signals {
@@ -20,6 +21,9 @@ constexpr std::uint32_t kBarButton = 0x82010d00;  // BACK and the like, along th
 constexpr std::uint32_t kLobbyNames = 0x7b4, kNameStride = 0x68;  // in the lobby screen, one for each square
 constexpr std::uint32_t kAppTransition = 2772;  // counts down while one screen gives way to the next
 constexpr std::uint32_t kLeaderboards = 0x82011fe8, kCustomMatch = 0x82005bb0;  // full of their own rows
+constexpr std::uint32_t kHowToPlay = 0x820165d8;
+constexpr std::uint32_t kModeMenu = 0x82013040;  // Mission, Survival, Boss Blitz and the like
+constexpr std::uint32_t kLiveMenu = 0x82012be0;  // Quick Match, Custom Match, Create Game
 constexpr std::uint32_t kAppMission = 3072;
 constexpr std::uint32_t kAppMode = 5556;
 constexpr std::uint32_t kBoardTanks = 132;       // begin, end of the players' tanks
@@ -53,6 +57,7 @@ State Read() {
     for (std::uint32_t i = 0; focus && i < 8; ++i) s.menu |= Word(menu + kMenuButtons + 4 * i).value_or(0) == focus;
   }
   bool waiting = false;  // a lobby screen, with or without something over it
+  bool main_menu = false, elsewhere = false;  // the menu is up; a screen that is not one of its own is over it
   // In a lobby its screen is in the manager's list of widgets, whatever has the focus.
   if (const auto manager = Word(app + kAppWidgets).value_or(0)) {
     const auto head = Word(manager + 44).value_or(0);
@@ -61,7 +66,10 @@ State Read() {
     std::uint32_t lobby = 0;
     for (int n = 0; node && node != head && n < 64; ++n, node = Word(node).value_or(0)) {
       const auto widget = Word(node + 8).value_or(0);
-      if (Word(widget).value_or(0) == kLobby) lobby = widget;
+      const auto kind = Word(widget).value_or(0);
+      if (kind == kLobby) lobby = widget;
+      main_menu |= kind == kMenuType || kind == kModeMenu || kind == kLiveMenu;
+      elsewhere |= kind == kLobby || kind == kHowToPlay || kind == kLeaderboards || kind == kCustomMatch;
       s.back_bar |= Word(widget).value_or(0) == kBarButton && Word(widget + 12).value_or(0) >= 420;
       const auto width = Word(widget + 16).value_or(0), height = Word(widget + 20).value_or(0);
       dialog |= width >= 250 && width < 640 && height >= 150 && height < 480;
@@ -82,12 +90,8 @@ State Read() {
     if (s.lobby) s.seats = seats;
   }
   const auto board = Word(app + kAppBoard).value_or(0);
-  {
-    const auto manager = Word(app + kAppWidgets).value_or(0);
-    const auto focus = manager ? Word(manager + kFocus).value_or(0) : 0;
-    const auto type = focus ? Word(focus).value_or(0) : 0;
-    s.front = manager && !board && !waiting && type != kLeaderboards && type != kCustomMatch;
-  }
+  // Only the main menu and what opens from it: not the intro, the map, How to Play, a lobby, a board or a match.
+  s.front = main_menu && !elsewhere && !waiting && !board;
   if (!board) return s;
   const auto begin = Word(board + kBoardTanks).value_or(0), end = Word(board + kBoardTanks + 4).value_or(0);
   if (!begin || end <= begin || end - begin > 16) return s;

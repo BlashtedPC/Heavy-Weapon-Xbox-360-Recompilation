@@ -11,7 +11,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $package = Split-Path $PSScriptRoot -Parent
-$version = '1.2.0'
+$version = '1.2.1'
 $install = if ($InstallRoot) { [IO.Path]::GetFullPath($InstallRoot) } else { Join-Path $package 'Installed' }
 $sdkUrl = 'https://github.com/rexglue/rexglue-sdk/releases/download/v0.16.0/rexglue-sdk-0.16.0-win-amd64.zip'
 $sdkSha = '1156440A4F7B765B6B2542B4FCCDF530103ECA9FFC0C89E8CE92D188CF0E5577'

@@ -141,6 +141,9 @@ struct OnlineActivity {
 // unavailable before the server answers or when the listing is out of date.
 OnlineActivity GetOnlineActivity();
 
+// A context, or a number property, the title last set for its Xbox Live presence.
+std::optional<uint32_t> TitleValue(uint32_t id);
+
 // A keyboard playing a controller (the app's own key binds): its
 // XINPUT_GAMEPAD buttons (0x0400 the Guide button) and left stick (-1..1, y
 // up), held until the next call. It opens and drives the Guide like a pad, for

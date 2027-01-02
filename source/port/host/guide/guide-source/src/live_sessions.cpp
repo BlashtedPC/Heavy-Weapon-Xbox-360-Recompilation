@@ -1298,6 +1298,13 @@ OnlineActivity GetOnlineActivity() {
   return result;
 }
 
+std::optional<uint32_t> TitleValue(uint32_t id) {
+  std::lock_guard lock(sessions::g_mutex);
+  const auto it = sessions::g_attrs.find(id);
+  if (it == sessions::g_attrs.end()) return std::nullopt;
+  return Load32(it->second.value);
+}
+
 }  // namespace rexglue_guide
 
 using namespace rexglue_guide::sessions;
