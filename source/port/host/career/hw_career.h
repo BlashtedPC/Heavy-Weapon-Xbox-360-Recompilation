@@ -104,7 +104,7 @@ inline const Cosmetic* Find(std::string_view id) {
 
 inline constexpr int kMaxLevel = 100, kMaxPrestige = 10;
 // XP to go from this level to the next.
-inline std::int64_t LevelCost(int level) { return 5000 + 250ll * level; }  // about one level for a good match
+inline std::int64_t LevelCost(int level) { return 15000 + 750ll * level; }  // a few good matches a level, more later
 
 struct Goal { std::string_view text; int missions; std::int64_t points; int games; };
 inline constexpr std::array<Goal, 8> kWeekendGoals{{

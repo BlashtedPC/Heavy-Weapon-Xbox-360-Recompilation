@@ -197,7 +197,8 @@ class HudDialog final : public rex::ui::DialogBase {
     presence_.Tick(running && hud_settings.discord_rich_presence.Get(), doing);
     pointer::usable = running && !exclusive && ui_.IsFocused();
     Crosshair(pointer::usable);
-    if (!running || exclusive) return true;
+    // Our panels stay behind the Guide and the sign-in popup: they are drawn on the background layer.
+    if (!running) return true;
     const auto* viewport = ImGui::GetMainViewport();
     if (!viewport || viewport->WorkSize.x <= 0 || viewport->WorkSize.y <= 0) return true;
     const auto time = std::time(nullptr);

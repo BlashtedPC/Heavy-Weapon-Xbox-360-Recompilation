@@ -1033,7 +1033,7 @@
         }
       ],
       "defaults": {
-        "heavy_weapon/voice_chat": "false"
+        "heavy_weapon/voice_chat": "true"
       }
     },
     {

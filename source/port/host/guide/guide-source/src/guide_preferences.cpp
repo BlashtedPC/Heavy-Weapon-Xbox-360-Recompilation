@@ -15,7 +15,6 @@
 #include "audio.h"
 #include "guide_dialog.h"
 #include "hw_version_gate.h"
-#include "voice_settings.h"
 #include <rex/app/app.h>
 
 namespace rexglue_guide {
@@ -85,12 +84,6 @@ void GuideDialog::PreferencesRows(std::vector<Row>& rows, Page&) {
                   .activate = [this] {
                     g_messages_friends_only = !g_messages_friends_only;
                     SavePreferences();
-                  }});
-  rows.push_back({.label = "Voice Chat", .detail = voice::settings.voice_chat.Get() ? "On" : "Off",
-                  .activate = [] {
-                    const bool on = !voice::settings.voice_chat.Get();
-                    if (REX_SETTINGS().SetText("heavy_weapon.voice_chat", on ? "true" : "false"))
-                      (void)rex::app::SaveSettings();
                   }});
   rows.push_back({.label = "Notification Pop-ups", .detail = popups_ ? "On" : "Off", .activate = [this] {
                     popups_ = !popups_;
